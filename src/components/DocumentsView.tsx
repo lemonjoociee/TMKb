@@ -1,0 +1,631 @@
+import React, { useState, useEffect, useMemo } from 'react';
+
+interface DocumentsViewProps {
+  customIncidents: any[];
+  onBack: () => void;
+  onUpdateIncident?: (updatedIncident: any) => void;
+  onDeleteIncident?: (incidentId: string | number) => void;
+}
+
+const SEVERITY_OPTIONS = [
+  'SEV-1 (Critical)',
+  'SEV-2 (High)',
+  'SEV-3 (Medium)',
+  'SEV-4 (Low)'
+];
+
+export default function DocumentsView({
+  customIncidents,
+  onBack,
+  onUpdateIncident,
+  onDeleteIncident
+}: DocumentsViewProps) {
+  const [incidents, setIncidents] = useState<any[]>(
+    Array.isArray(customIncidents) ? customIncidents : []
+  );
+  const [selectedIncident, setSelectedIncident] = useState<any | null>(null);
+  const [editingIncident, setEditingIncident] = useState<any | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [severityFilter, setSeverityFilter] = useState('ALL');
+  const [toast, setToast] = useState('');
+
+  const [editId, setEditId] = useState('');
+  const [editTitle, setEditTitle] = useState('');
+  const [editProject, setEditProject] = useState('');
+  const [editCategory, setEditCategory] = useState('');
+  const [editSeverity, setEditSeverity] = useState('SEV-2 (High)');
+  const [editImpact, setEditImpact] = useState('');
+  const [editSummary, setEditSummary] = useState('');
+  const [editStepsText, setEditStepsText] = useState('');
+
+  useEffect(() => {
+    setIncidents(Array.isArray(customIncidents) ? customIncidents : []);
+  }, [customIncidents]);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 3500);
+  };
+
+  const filteredIncidents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+
+    return incidents.filter((incident) => {
+      const matchesSeverity =
+        severityFilter === 'ALL' ||
+        (incident.severity && incident.severity.toUpperCase().includes(severityFilter));
+
+      if (!matchesSeverity) return false;
+      if (!q) return true;
+
+      const inId = String(incident.id || '').toLowerCase().includes(q);
+      const inTitle = incident.title?.toLowerCase().includes(q);
+      const inProject = incident.project?.toLowerCase().includes(q);
+      const inCategory = incident.category?.toLowerCase().includes(q);
+      const inSummary = incident.summary?.toLowerCase().includes(q);
+      const inImpact = incident.impact?.toLowerCase().includes(q);
+      const inSteps =
+        Array.isArray(incident.steps) &&
+        incident.steps.some((step: string) => step.toLowerCase().includes(q));
+
+      return inId || inTitle || inProject || inCategory || inSummary || inImpact || inSteps;
+    });
+  }, [incidents, searchQuery, severityFilter]);
+
+  const handleOpenEdit = (e: React.MouseEvent, incident: any) => {
+    e.stopPropagation();
+    setEditingIncident(incident);
+    setEditId(String(incident.id || ''));
+    setEditTitle(incident.title || '');
+    setEditProject(incident.project || '');
+    setEditCategory(incident.category || '');
+    setEditSeverity(incident.severity || 'SEV-2 (High)');
+    setEditImpact(incident.impact || '');
+    setEditSummary(incident.summary || '');
+    setEditStepsText(Array.isArray(incident.steps) ? incident.steps.join('\n') : '');
+  };
+
+  const handleSaveEdit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingIncident) return;
+
+    const parsedSteps = editStepsText
+      .split('\n')
+      .map((s) => s.replace(/^\d+[\).\-\s]+/, '').trim())
+      .filter(Boolean);
+
+    const updatedItem = {
+      ...editingIncident,
+      id: editId.trim() || editingIncident.id,
+      title: editTitle.trim(),
+      project: editProject.trim(),
+      category: editCategory.trim(),
+      severity: editSeverity,
+      impact: editImpact.trim(),
+      summary: editSummary.trim(),
+      steps: parsedSteps
+    };
+
+    setIncidents((prev) =>
+      prev.map((item) => (item.id === editingIncident.id ? updatedItem : item))
+    );
+
+    if (selectedIncident?.id === editingIncident.id) {
+      setSelectedIncident(updatedItem);
+    }
+
+    onUpdateIncident?.(updatedItem);
+    setEditingIncident(null);
+    showToast(`Updated runbook "${updatedItem.title}".`);
+  };
+
+  const handleDelete = (e: React.MouseEvent, incident: any) => {
+    e.stopPropagation();
+    const confirmed = window.confirm(
+      `Delete runbook "${incident.id} — ${incident.title}"?`
+    );
+    if (!confirmed) return;
+
+    setIncidents((prev) => prev.filter((item) => item.id !== incident.id));
+    if (selectedIncident?.id === incident.id) {
+      setSelectedIncident(null);
+    }
+
+    onDeleteIncident?.(incident.id);
+    showToast(`Deleted runbook "${incident.title}".`);
+  };
+
+  return (
+    <div className="w-full min-h-screen px-4 sm:px-8 py-8 sm:py-10 text-white relative z-10">
+      <div className="max-w-[1000px] mx-auto">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <div>
+            <h1 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-[0.06em] m-0">
+              <span className="text-[#00B2FF]">Knowledge Base</span> / Runbooks
+            </h1>
+            <p className="text-sm text-white/75 mt-1.5 mb-0">
+              Official operations runbooks and logged incident resolution workflows.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onBack}
+            className="text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-md text-white transition cursor-pointer backdrop-blur-md"
+            style={{
+              background: 'rgba(12, 14, 18, 0.78)',
+              border: '1px solid rgba(255, 94, 0, 0.35)'
+            }}
+          >
+            ← Back to Portal
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 mb-5">
+          <div className="relative flex-1 min-w-[260px]">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by Incident ID (e.g. INC-101), title, project, or resolution step..."
+              className="w-full rounded-md border border-white/15 bg-black/55 pl-4 pr-10 py-3 text-sm text-white placeholder-white/40 outline-none transition focus:border-[#00B2FF] focus:shadow-[0_0_16px_rgba(0,178,255,0.28)]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                title="Clear search"
+                className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-none text-white/60 hover:text-white cursor-pointer text-base"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+
+          <select
+            value={severityFilter}
+            onChange={(e) => setSeverityFilter(e.target.value)}
+            className="rounded-md px-4 py-3 text-xs sm:text-sm font-semibold text-[#00B2FF] outline-none cursor-pointer backdrop-blur-md"
+            style={{
+              background: 'rgba(12, 14, 18, 0.85)',
+              border: '1px solid rgba(255, 94, 0, 0.32)'
+            }}
+          >
+            <option value="ALL" className="bg-[#0e1015] text-white">
+              All Severities ({incidents.length})
+            </option>
+            <option value="SEV-1" className="bg-[#0e1015] text-white">
+              SEV-1 (Critical)
+            </option>
+            <option value="SEV-2" className="bg-[#0e1015] text-white">
+              SEV-2 (High)
+            </option>
+            <option value="SEV-3" className="bg-[#0e1015] text-white">
+              SEV-3 (Medium)
+            </option>
+            <option value="SEV-4" className="bg-[#0e1015] text-white">
+              SEV-4 (Low)
+            </option>
+          </select>
+
+          {(searchQuery || severityFilter !== 'ALL') && (
+            <span className="text-xs font-semibold text-[#00B2FF]">
+              Showing {filteredIncidents.length} of {incidents.length}
+            </span>
+          )}
+        </div>
+
+        {toast && (
+          <div
+            className="mb-5 px-4 py-3 rounded-lg text-sm font-semibold backdrop-blur-md"
+            style={{
+              background: 'rgba(0, 178, 255, 0.12)',
+              border: '1px solid rgba(0, 178, 255, 0.55)',
+              color: '#7dd8ff'
+            }}
+          >
+            ✓ {toast}
+          </div>
+        )}
+
+        <div className="flex flex-col gap-4">
+          {filteredIncidents.length === 0 ? (
+            <div
+              className="rounded-xl p-10 text-center text-white/75 backdrop-blur-md"
+              style={{
+                background: 'rgba(12, 14, 18, 0.76)',
+                border: '1px solid rgba(255, 94, 0, 0.25)'
+              }}
+            >
+              <p className="m-0 mb-3 text-base font-semibold text-white">
+                No matching runbooks found.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSeverityFilter('ALL');
+                }}
+                className="text-xs font-semibold px-4 py-2 rounded-md text-[#00B2FF] cursor-pointer"
+                style={{
+                  background: 'rgba(0, 178, 255, 0.12)',
+                  border: '1px solid rgba(0, 178, 255, 0.4)'
+                }}
+              >
+                Reset Filters
+              </button>
+            </div>
+          ) : (
+            filteredIncidents.map((incident) => (
+              <div
+                key={incident.id}
+                onClick={() => setSelectedIncident(incident)}
+                className="rounded-xl px-6 py-5 backdrop-blur-md cursor-pointer transition flex flex-wrap items-center justify-between gap-4"
+                style={{
+                  background: 'rgba(12, 14, 18, 0.76)',
+                  border: '1px solid rgba(255, 94, 0, 0.25)',
+                  boxShadow: '0 12px 30px rgba(0, 0, 0, 0.5)'
+                }}
+              >
+                <div className="flex flex-col gap-1.5 max-w-full sm:max-w-[70%]">
+                  <div className="flex items-center gap-2.5 flex-wrap text-xs">
+                    <span className="font-bold text-[#00B2FF]">
+                      {incident.id}
+                    </span>
+                    <span className="text-white/35">•</span>
+                    <span className="text-white/75">{incident.project}</span>
+                  </div>
+                  <h3 className="text-lg sm:text-xl font-bold text-white m-0">{incident.title}</h3>
+                  <p className="text-sm text-white/70 m-0 truncate">{incident.summary}</p>
+                </div>
+
+                <div className="flex flex-col items-start sm:items-end gap-2.5">
+                  <span
+                    className="text-xs font-semibold px-3 py-1 rounded text-[#FF5E00]"
+                    style={{
+                      background: 'rgba(255, 94, 0, 0.14)',
+                      border: '1px solid rgba(255, 94, 0, 0.4)'
+                    }}
+                  >
+                    {incident.severity}
+                  </span>
+
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={(e) => handleOpenEdit(e, incident)}
+                      className="text-xs font-semibold px-3 py-1 rounded text-white transition cursor-pointer"
+                      style={{
+                        background: 'rgba(255, 255, 255, 0.06)',
+                        border: '1px solid rgba(255, 255, 255, 0.2)'
+                      }}
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => handleDelete(e, incident)}
+                      className="text-xs font-semibold px-3 py-1 rounded text-[#FF5E00] transition cursor-pointer"
+                      style={{
+                        background: 'rgba(255, 94, 0, 0.14)',
+                        border: '1px solid rgba(255, 94, 0, 0.45)'
+                      }}
+                    >
+                      Delete
+                    </button>
+
+                    <span className="text-xs font-semibold text-[#00B2FF] ml-1">
+                      View Runbook →
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {selectedIncident && (
+        <div
+          className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center z-[1000] p-5"
+          onClick={() => setSelectedIncident(null)}
+        >
+          <div
+            className="w-full max-w-[750px] max-h-[90vh] overflow-y-auto rounded-xl p-6 sm:p-8 text-white"
+            style={{
+              backgroundColor: '#0e1015',
+              border: '1px solid rgba(0, 178, 255, 0.4)',
+              boxShadow: '0 25px 60px rgba(0, 0, 0, 0.9)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 mb-6 pb-5 border-b border-white/10">
+              <div>
+                <div className="flex items-center gap-2.5 mb-2 flex-wrap">
+                  <span className="text-xs font-bold tracking-wide text-[#00B2FF]">
+                    {selectedIncident.id}
+                  </span>
+                  <span
+                    className="text-xs font-semibold px-2.5 py-0.5 rounded text-[#FF5E00]"
+                    style={{
+                      background: 'rgba(255, 94, 0, 0.14)',
+                      border: '1px solid rgba(255, 94, 0, 0.38)'
+                    }}
+                  >
+                    {selectedIncident.severity}
+                  </span>
+                </div>
+                <h2 className="font-display text-xl sm:text-2xl font-bold m-0 text-white">
+                  {selectedIncident.title}
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedIncident(null)}
+                className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white flex items-center justify-center cursor-pointer text-base shrink-0"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div
+              className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 p-4 rounded-lg"
+              style={{
+                background: 'rgba(255, 255, 255, 0.03)',
+                border: '1px solid rgba(255, 94, 0, 0.2)'
+              }}
+            >
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-wider text-white/60 mb-1">
+                  Affected Project
+                </div>
+                <div className="text-sm sm:text-[15px] font-semibold text-white">
+                  {selectedIncident.project}
+                </div>
+              </div>
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-wider text-white/60 mb-1">
+                  Category
+                </div>
+                <div className="text-sm sm:text-[15px] font-semibold text-[#00B2FF]">
+                  {selectedIncident.category}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-5 mb-7">
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#FF5E00] mb-2 mt-0">
+                  Business Impact
+                </h4>
+                <p
+                  className="m-0 text-sm sm:text-[15px] text-white/90 leading-relaxed px-4 py-3 rounded-r-lg"
+                  style={{
+                    background: 'rgba(255, 94, 0, 0.1)',
+                    borderLeft: '3px solid #FF5E00'
+                  }}
+                >
+                  {selectedIncident.impact}
+                </p>
+              </div>
+
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00B2FF] mb-2 mt-0">
+                  Incident Summary
+                </h4>
+                <p
+                  className="m-0 text-sm sm:text-[15px] text-white/90 leading-relaxed px-4 py-3 rounded-lg"
+                  style={{
+                    background: 'rgba(255, 255, 255, 0.03)',
+                    border: '1px solid rgba(255, 255, 255, 0.08)'
+                  }}
+                >
+                  {selectedIncident.summary}
+                </p>
+              </div>
+
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00B2FF] mb-2.5 mt-0">
+                  Step-by-Step Resolution Workflow
+                </h4>
+                <div className="flex flex-col gap-2">
+                  {Array.isArray(selectedIncident.steps) &&
+                    selectedIncident.steps.map((step: string, idx: number) => (
+                      <div
+                        key={idx}
+                        className="flex items-start gap-3 px-4 py-3 rounded-lg text-sm sm:text-[15px] text-white/90"
+                        style={{
+                          background: 'rgba(0, 178, 255, 0.06)',
+                          border: '1px solid rgba(0, 178, 255, 0.2)'
+                        }}
+                      >
+                        <span className="text-xs font-bold text-[#FF5E00] pt-0.5 shrink-0">
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        <span className="leading-relaxed">{step}</span>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-3 pt-5 border-t border-white/10">
+              <button
+                type="button"
+                onClick={(e) => {
+                  const target = selectedIncident;
+                  setSelectedIncident(null);
+                  handleOpenEdit(e, target);
+                }}
+                className="text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-md text-white transition cursor-pointer"
+                style={{
+                  background: 'rgba(255, 255, 255, 0.07)',
+                  border: '1px solid rgba(255, 94, 0, 0.35)'
+                }}
+              >
+                Edit Runbook
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedIncident(null)}
+                className="text-xs sm:text-sm font-semibold px-6 py-2.5 rounded-md electric-btn-primary cursor-pointer"
+              >
+                Close Runbook
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {editingIncident && (
+        <div
+          className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center z-[1001] p-5"
+          onClick={() => setEditingIncident(null)}
+        >
+          <div
+            className="w-full max-w-[560px] max-h-[90vh] overflow-y-auto rounded-xl p-6 sm:p-7 text-white"
+            style={{
+              backgroundColor: '#0e1015',
+              border: '1px solid rgba(255, 94, 0, 0.45)',
+              boxShadow: '0 25px 60px rgba(0, 0, 0, 0.9)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="font-display text-lg sm:text-xl font-bold text-[#00B2FF] m-0 mb-5">
+              Edit Runbook — {editingIncident.id}
+            </h2>
+
+            <form onSubmit={handleSaveEdit} className="flex flex-col gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+                    Incident ID
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editId}
+                    onChange={(e) => setEditId(e.target.value)}
+                    className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#00B2FF]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+                    Severity
+                  </label>
+                  <select
+                    value={editSeverity}
+                    onChange={(e) => setEditSeverity(e.target.value)}
+                    className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#FF5E00]"
+                  >
+                    {SEVERITY_OPTIONS.map((sev) => (
+                      <option key={sev} value={sev} className="bg-[#0e1015] text-white">
+                        {sev}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+                  Title
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#00B2FF]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+                    Affected Project
+                  </label>
+                  <input
+                    type="text"
+                    value={editProject}
+                    onChange={(e) => setEditProject(e.target.value)}
+                    className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#00B2FF]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+                    Category
+                  </label>
+                  <input
+                    type="text"
+                    value={editCategory}
+                    onChange={(e) => setEditCategory(e.target.value)}
+                    className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#00B2FF]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+                  Business Impact
+                </label>
+                <textarea
+                  rows={2}
+                  value={editImpact}
+                  onChange={(e) => setEditImpact(e.target.value)}
+                  className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#FF5E00] resize-y"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+                  Incident Summary
+                </label>
+                <textarea
+                  rows={2}
+                  value={editSummary}
+                  onChange={(e) => setEditSummary(e.target.value)}
+                  className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#00B2FF] resize-y"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+                  Resolution Steps (one per line)
+                </label>
+                <textarea
+                  rows={4}
+                  value={editStepsText}
+                  onChange={(e) => setEditStepsText(e.target.value)}
+                  className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#00B2FF] resize-y"
+                />
+              </div>
+
+              <div className="flex gap-3 mt-2">
+                <button
+                  type="submit"
+                  className="flex-1 text-xs sm:text-sm font-semibold py-3 rounded-md electric-btn-primary cursor-pointer"
+                >
+                  Save Changes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingIncident(null)}
+                  className="flex-1 text-xs sm:text-sm font-semibold py-3 rounded-md text-white/80 hover:text-white cursor-pointer"
+                  style={{
+                    background: 'rgba(255, 255, 255, 0.06)',
+                    border: '1px solid rgba(255, 255, 255, 0.15)'
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
