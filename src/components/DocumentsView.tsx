@@ -25,6 +25,7 @@ export default function DocumentsView({
   );
   const [selectedIncident, setSelectedIncident] = useState<any | null>(null);
   const [editingIncident, setEditingIncident] = useState<any | null>(null);
+  const [pdfIncident, setPdfIncident] = useState<any | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [severityFilter, setSeverityFilter] = useState('ALL');
   const [toast, setToast] = useState('');
@@ -71,6 +72,24 @@ export default function DocumentsView({
       return inId || inTitle || inProject || inCategory || inSummary || inImpact || inSteps;
     });
   }, [incidents, searchQuery, severityFilter]);
+
+  const handleDownloadPdf = (e: React.MouseEvent | null, incident: any) => {
+    if (e) e.stopPropagation();
+    if (!incident) return;
+
+    const cleanId = String(incident.id || 'REPORT').replace(/^#/, '');
+    const prevTitle = document.title;
+    document.title = `NOC_Incident_Report_${cleanId}`;
+    setPdfIncident(incident);
+
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => {
+        document.title = prevTitle;
+        setPdfIncident(null);
+      }, 400);
+    }, 120);
+  };
 
   const handleOpenEdit = (e: React.MouseEvent, incident: any) => {
     e.stopPropagation();
@@ -135,8 +154,197 @@ export default function DocumentsView({
     showToast(`Deleted runbook "${incident.title}".`);
   };
 
+  const targetPdf = pdfIncident || selectedIncident;
+
   return (
     <div className="w-full min-h-screen px-4 sm:px-8 py-8 sm:py-10 text-white relative z-10">
+      <style>{`
+        @media print {
+          @page {
+            size: A4 portrait;
+            margin: 18mm 20mm;
+          }
+          body {
+            background: #ffffff !important;
+            color: #2b303a !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          body * {
+            visibility: hidden;
+          }
+          #doc-word-pdf-sheet,
+          #doc-word-pdf-sheet * {
+            visibility: visible;
+          }
+          #doc-word-pdf-sheet {
+            display: block !important;
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 100%;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #ffffff !important;
+            color: #2b303a !important;
+            font-family: Calibri, 'Segoe UI', Arial, sans-serif !important;
+          }
+        }
+      `}</style>
+
+      {/* Hidden Print Sheet Matching Word Template Format */}
+      {targetPdf && (
+        <div
+          id="doc-word-pdf-sheet"
+          className="hidden bg-white text-[#2b303a]"
+          style={{ fontFamily: "Calibri, 'Segoe UI', Arial, sans-serif" }}
+        >
+          <div className="text-right text-[10px] text-[#646e7d] mb-3">
+            NOC TM PORTAL &nbsp;|&nbsp; INCIDENT REPORT &amp; SOP TEMPLATE
+          </div>
+
+          <h2 className="text-[22px] font-bold text-[#14213d] leading-snug">
+            {targetPdf.title || 'NOC Incident Report & SOP Runbook'}
+          </h2>
+          <p className="text-[11.5px] italic text-[#0e7490] mt-0.5 mb-5">
+            {targetPdf.project || 'Telekom Malaysia (TM) Project Operations'} &nbsp;•&nbsp; Knowledge Base Record
+          </p>
+
+          <div className="text-[14px] font-bold text-[#14213d] border-b-2 border-[#0e7490] pb-1 mb-3">
+            Incident Details &amp; Ownership
+          </div>
+
+          <table className="w-full border-collapse text-[10.5px] mb-5">
+            <tbody>
+              <tr className="border-t border-b border-[#cbd5e1]">
+                <td className="w-[22%] bg-[#f1f5f9] font-bold text-[#14213d] px-2.5 py-2 border-r border-[#e2e8f0]">
+                  Ticket / Case ID
+                </td>
+                <td className="w-[28%] px-2.5 py-2 border-r border-[#e2e8f0]">
+                  {targetPdf.id || '—'}
+                </td>
+                <td className="w-[22%] bg-[#f1f5f9] font-bold text-[#14213d] px-2.5 py-2 border-r border-[#e2e8f0]">
+                  Priority / Severity
+                </td>
+                <td className="w-[28%] px-2.5 py-2">
+                  {targetPdf.severity || '—'}
+                </td>
+              </tr>
+              <tr className="border-b border-[#e2e8f0]">
+                <td className="bg-[#f1f5f9] font-bold text-[#14213d] px-2.5 py-2 border-r border-[#e2e8f0]">
+                  Incident Status
+                </td>
+                <td className="px-2.5 py-2 border-r border-[#e2e8f0]">
+                  {targetPdf.status || 'Resolved'}
+                </td>
+                <td className="bg-[#f1f5f9] font-bold text-[#14213d] px-2.5 py-2 border-r border-[#e2e8f0]">
+                  RCA Status
+                </td>
+                <td className="px-2.5 py-2">
+                  {targetPdf.rcaStatus || targetPdf.rca_status || 'In Progress'}
+                </td>
+              </tr>
+              <tr className="border-b border-[#e2e8f0]">
+                <td className="bg-[#f1f5f9] font-bold text-[#14213d] px-2.5 py-2 border-r border-[#e2e8f0]">
+                  Project / Service
+                </td>
+                <td className="px-2.5 py-2 border-r border-[#e2e8f0]">
+                  {targetPdf.project || 'Telekom Malaysia (TM) Project Operations'}
+                </td>
+                <td className="bg-[#f1f5f9] font-bold text-[#14213d] px-2.5 py-2 border-r border-[#e2e8f0]">
+                  Category / Label
+                </td>
+                <td className="px-2.5 py-2">
+                  {targetPdf.category || 'System / Application level issue'}
+                </td>
+              </tr>
+              <tr className="border-b border-[#e2e8f0]">
+                <td className="bg-[#f1f5f9] font-bold text-[#14213d] px-2.5 py-2 border-r border-[#e2e8f0]">
+                  Reported By
+                </td>
+                <td className="px-2.5 py-2 border-r border-[#e2e8f0]">
+                  {targetPdf.reportedBy || targetPdf.reported_by || '—'}
+                </td>
+                <td className="bg-[#f1f5f9] font-bold text-[#14213d] px-2.5 py-2 border-r border-[#e2e8f0]">
+                  NOC PIC
+                </td>
+                <td className="px-2.5 py-2">
+                  {targetPdf.nocPic || targetPdf.noc_pic || '—'}
+                </td>
+              </tr>
+              <tr className="border-b border-[#e2e8f0]">
+                <td className="bg-[#f1f5f9] font-bold text-[#14213d] px-2.5 py-2 border-r border-[#e2e8f0]">
+                  Escalated To
+                </td>
+                <td className="px-2.5 py-2 border-r border-[#e2e8f0]">
+                  {targetPdf.escalatedTo || targetPdf.escalated_to || '—'}
+                </td>
+                <td className="bg-[#f1f5f9] font-bold text-[#14213d] px-2.5 py-2 border-r border-[#e2e8f0]">
+                  Affected Users / Module
+                </td>
+                <td className="px-2.5 py-2">
+                  {targetPdf.affectedUsers || targetPdf.affected_users || '—'}
+                </td>
+              </tr>
+              <tr className="border-b border-[#cbd5e1]">
+                <td className="bg-[#f1f5f9] font-bold text-[#14213d] px-2.5 py-2 border-r border-[#e2e8f0]">
+                  Reported Time
+                </td>
+                <td className="px-2.5 py-2 border-r border-[#e2e8f0]">
+                  {targetPdf.reportedTime || targetPdf.reported_time || '—'}
+                </td>
+                <td className="bg-[#f1f5f9] font-bold text-[#14213d] px-2.5 py-2 border-r border-[#e2e8f0]">
+                  Escalated / Resolved Time
+                </td>
+                <td className="px-2.5 py-2">
+                  {targetPdf.escalatedTime || targetPdf.escalated_time || '—'}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h3 className="text-[12px] font-bold text-[#0e7490] mb-1">
+            Executive Summary &amp; Operational Impact
+          </h3>
+          <p className="text-[11px] leading-relaxed mb-1.5">
+            <strong className="text-[#14213d]">Summary:</strong> {targetPdf.summary || '—'}
+          </p>
+          <p className="text-[11px] leading-relaxed mb-4">
+            <strong className="text-[#14213d]">Impact:</strong> {targetPdf.impact || '—'}
+          </p>
+
+          {Array.isArray(targetPdf.timeline) && targetPdf.timeline.length > 0 && (
+            <>
+              <h3 className="text-[12px] font-bold text-[#0e7490] mb-1">
+                Case &amp; Escalation Timeline
+              </h3>
+              <ul className="list-disc pl-5 text-[11px] leading-relaxed mb-4 space-y-1">
+                {targetPdf.timeline.map((entry: string, idx: number) => (
+                  <li key={idx}>{entry}</li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          <h3 className="text-[12px] font-bold text-[#0e7490] mb-1">
+            Troubleshooting &amp; Escalation Procedure (SOP)
+          </h3>
+          {Array.isArray(targetPdf.steps) && targetPdf.steps.length > 0 ? (
+            <ol className="list-decimal pl-5 text-[11px] leading-relaxed mb-6 space-y-1">
+              {targetPdf.steps.map((step: string, idx: number) => (
+                <li key={idx}>{step}</li>
+              ))}
+            </ol>
+          ) : (
+            <p className="text-[11px] text-[#646e7d] italic mb-6">No steps documented.</p>
+          )}
+
+          <div className="border-t border-[#e2e8f0] pt-2.5 text-center text-[9.5px] text-[#646e7d]">
+            Telekom Malaysia (TM) Project Operations &nbsp;•&nbsp; Knowledge Base &amp; Runbook Template
+          </div>
+        </div>
+      )}
+
       <div className="max-w-[1000px] mx-auto">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div>
@@ -291,6 +499,18 @@ export default function DocumentsView({
                   </span>
 
                   <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={(e) => handleDownloadPdf(e, incident)}
+                      className="text-xs font-semibold px-3 py-1 rounded text-emerald-300 transition cursor-pointer"
+                      style={{
+                        background: 'rgba(16, 185, 129, 0.14)',
+                        border: '1px solid rgba(52, 211, 153, 0.45)'
+                      }}
+                    >
+                      PDF
+                    </button>
+
                     <button
                       type="button"
                       onClick={(e) => handleOpenEdit(e, incident)}
@@ -452,6 +672,17 @@ export default function DocumentsView({
             </div>
 
             <div className="flex flex-wrap justify-end gap-3 pt-5 border-t border-white/10">
+              <button
+                type="button"
+                onClick={() => handleDownloadPdf(null, selectedIncident)}
+                className="text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-md text-emerald-300 transition cursor-pointer"
+                style={{
+                  background: 'rgba(16, 185, 129, 0.14)',
+                  border: '1px solid rgba(52, 211, 153, 0.45)'
+                }}
+              >
+                ⬇ Download PDF
+              </button>
               <button
                 type="button"
                 onClick={(e) => {
