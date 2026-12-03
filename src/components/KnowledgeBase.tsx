@@ -6,6 +6,7 @@ interface KnowledgeBaseProps {
   userName?: string;
   userEmail?: string;
   userAvatarUrl?: string;
+  brandLogoUrl?: string;
   customIncidents?: any[];
   setActiveTab: (tab: string) => void;
   onOpenAddCase: () => void;
@@ -31,6 +32,7 @@ export default function KnowledgeBase({
   userName = '',
   userEmail = '',
   userAvatarUrl = '',
+  brandLogoUrl = '/images/whitetm.png',
   customIncidents = [],
   setActiveTab,
   onOpenAddCase,
@@ -257,8 +259,8 @@ export default function KnowledgeBase({
         >
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
             <img
-              src="/images/scicomlogo.png"
-              alt="Scicom Logo"
+              src={brandLogoUrl || '/images/whitetm.png'}
+              alt="TM Logo"
               className="h-9 sm:h-10 w-fit object-contain"
             />
             <div className="hidden sm:block h-7 w-px bg-white/15" />
