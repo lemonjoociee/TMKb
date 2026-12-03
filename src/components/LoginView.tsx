@@ -181,8 +181,17 @@ export default function LoginView({ onLogin }: LoginViewProps) {
         }
       `}</style>
 
-      {/* Main Centered Stage: Glitch Hero Title + Login Box Underneath */}
+      {/* Main Centered Stage: TM Logo + Glitch Hero Title + Login Box Underneath */}
       <div className="relative z-10 w-full max-w-4xl flex flex-col items-center text-center">
+        {/* TM Logo Above NOC TM PORTAL */}
+        <div className="mb-4 flex items-center justify-center">
+          <img
+            src="public/images/whitetm.png"
+            alt="Telekom Malaysia (TM) Logo"
+            className="h-12 sm:h-14 w-auto object-contain drop-shadow-[0_0_16px_rgba(0,178,255,0.28)]"
+          />
+        </div>
+
         {/* Large Sliced Glitch Title */}
         <div className="mb-8 sm:mb-10">
           <h1 className="glitch-text" data-text="NOC TM PORTAL">

@@ -12,6 +12,8 @@ import { ThemeProvider } from './context/ThemeContext';
 import { supabase } from './components/supabaseClient';
 import TasksView from './components/TasksView';
 
+const TM_LOGO_URL = '/tm-logo.png';
+
 const DEFAULT_INCIDENTS = [
   {
     id: 'INC-101',
@@ -211,6 +213,7 @@ export default function App() {
               userName={currentUser?.name || ''}
               userEmail={currentUser?.email || ''}
               userAvatarUrl={currentUser?.avatarUrl || ''}
+              brandLogoUrl={TM_LOGO_URL}
               customIncidents={incidents}
               setActiveTab={setActiveTab}
               onOpenAddCase={() => setActiveTab('addcase')}
