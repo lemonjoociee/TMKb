@@ -181,30 +181,30 @@ export default function LoginView({ onLogin }: LoginViewProps) {
         }
       `}</style>
 
-      {/* Main Centered Stage: TM Logo + Glitch Hero Title + Login Box Underneath */}
-      <div className="relative z-10 w-full max-w-4xl flex flex-col items-center text-center">
-        {/* TM Logo Above NOC TM PORTAL */}
-        <div className="mb-4 flex items-center justify-center">
+      {/* Main Centered Stage: Larger TM Logo + Centered Glitch Hero Title + Centered Login Box */}
+      <div className="relative z-10 w-full max-w-4xl mx-auto flex flex-col items-center justify-center text-center">
+        {/* Larger Centered TM Logo Above NOC TM PORTAL */}
+        <div className="mb-5 w-full flex items-center justify-center">
           <img
             src="/images/whitetm.png"
             alt="Telekom Malaysia (TM) Logo"
-            className="h-12 sm:h-14 w-auto object-contain drop-shadow-[0_0_16px_rgba(0,178,255,0.28)]"
+            className="mx-auto h-16 sm:h-20 w-auto object-contain drop-shadow-[0_0_18px_rgba(0,178,255,0.3)]"
           />
         </div>
 
-        {/* Large Sliced Glitch Title */}
-        <div className="mb-8 sm:mb-10">
-          <h1 className="glitch-text" data-text="NOC TM PORTAL">
+        {/* Centered Sliced Glitch Title */}
+        <div className="mb-8 sm:mb-10 w-full flex flex-col items-center justify-center text-center">
+          <h1 className="glitch-text mx-auto text-center" data-text="NOC TM PORTAL">
             NOC TM PORTAL
           </h1>
-          <p className="mt-2 text-xs sm:text-sm uppercase tracking-[0.28em] text-white/55">
+          <p className="mt-2 mx-auto text-center text-xs sm:text-sm uppercase tracking-[0.28em] text-white/55">
             {isFirstLogin ? 'Secure Passphrase Initialization' : 'Network Operations Control Center'}
           </p>
         </div>
 
-        {/* Login Box Directly Below the Glitch Title */}
+        {/* Centered Login Box Directly Below the Glitch Title */}
         <div
-          className="w-full max-w-[430px] rounded-xl p-7 sm:p-8 text-left backdrop-blur-md"
+          className="mx-auto w-full max-w-[430px] rounded-xl p-7 sm:p-8 text-left backdrop-blur-md"
           style={{
             background: 'rgba(12, 14, 18, 0.78)',
             border: '1px solid rgba(255, 94, 0, 0.35)',
@@ -219,8 +219,8 @@ export default function LoginView({ onLogin }: LoginViewProps) {
           )}
 
           {!isFirstLogin ? (
-            <form onSubmit={handleInitialSubmit} className="flex flex-col gap-4">
-              <div>
+            <form onSubmit={handleInitialSubmit} className="w-full flex flex-col gap-4">
+              <div className="w-full">
                 <label
                   htmlFor="noc-login-email"
                   className="block font-display text-[11px] font-bold uppercase tracking-[0.16em] text-[#00B2FF] mb-1.5"
@@ -238,7 +238,7 @@ export default function LoginView({ onLogin }: LoginViewProps) {
                 />
               </div>
 
-              <div>
+              <div className="w-full">
                 <label
                   htmlFor="noc-login-password"
                   className="block font-display text-[11px] font-bold uppercase tracking-[0.16em] text-[#FF5E00] mb-1.5"
@@ -265,13 +265,13 @@ export default function LoginView({ onLogin }: LoginViewProps) {
               </button>
             </form>
           ) : (
-            <form onSubmit={handlePasswordResetSubmit} className="flex flex-col gap-4">
+            <form onSubmit={handlePasswordResetSubmit} className="w-full flex flex-col gap-4">
               <div className="rounded border border-[#00B2FF]/45 bg-[#00B2FF]/10 p-3 text-xs leading-relaxed text-[#7dd8ff]">
                 🔒 <strong>NIST Security Policy:</strong> Create a strong passphrase of{' '}
                 <strong>at least 12 characters</strong>.
               </div>
 
-              <div>
+              <div className="w-full">
                 <label
                   htmlFor="noc-new-password"
                   className="block font-display text-[11px] font-bold uppercase tracking-[0.16em] text-[#00B2FF] mb-1.5"
@@ -289,7 +289,7 @@ export default function LoginView({ onLogin }: LoginViewProps) {
                 />
               </div>
 
-              <div>
+              <div className="w-full">
                 <label
                   htmlFor="noc-confirm-password"
                   className="block font-display text-[11px] font-bold uppercase tracking-[0.16em] text-[#FF5E00] mb-1.5"
