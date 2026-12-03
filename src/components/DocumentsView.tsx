@@ -35,6 +35,15 @@ export default function DocumentsView({
   const [editProject, setEditProject] = useState('');
   const [editCategory, setEditCategory] = useState('');
   const [editSeverity, setEditSeverity] = useState('SEV-2 (High)');
+  const [editStatus, setEditStatus] = useState('Open');
+  const [editRcaStatus, setEditRcaStatus] = useState('In Progress');
+  const [editReportedBy, setEditReportedBy] = useState('');
+  const [editNocPic, setEditNocPic] = useState('');
+  const [editEscalatedTo, setEditEscalatedTo] = useState('');
+  const [editAffectedUsers, setEditAffectedUsers] = useState('');
+  const [editReportedTime, setEditReportedTime] = useState('');
+  const [editEscalatedTime, setEditEscalatedTime] = useState('');
+  const [editTimelineText, setEditTimelineText] = useState('');
   const [editImpact, setEditImpact] = useState('');
   const [editSummary, setEditSummary] = useState('');
   const [editStepsText, setEditStepsText] = useState('');
@@ -99,6 +108,17 @@ export default function DocumentsView({
     setEditProject(incident.project || '');
     setEditCategory(incident.category || '');
     setEditSeverity(incident.severity || 'SEV-2 (High)');
+    setEditStatus(incident.status || 'Open');
+    setEditRcaStatus(incident.rca_status || incident.rcaStatus || 'In Progress');
+    setEditReportedBy(incident.reported_by || incident.reportedBy || '');
+    setEditNocPic(incident.noc_pic || incident.nocPic || '');
+    setEditEscalatedTo(incident.escalated_to || incident.escalatedTo || '');
+    setEditAffectedUsers(incident.affected_users || incident.affectedUsers || '');
+    setEditReportedTime(incident.reported_time || incident.reportedTime || '');
+    setEditEscalatedTime(incident.escalated_time || incident.escalatedTime || '');
+    setEditTimelineText(
+      Array.isArray(incident.timeline) ? incident.timeline.join('\n') : ''
+    );
     setEditImpact(incident.impact || '');
     setEditSummary(incident.summary || '');
     setEditStepsText(Array.isArray(incident.steps) ? incident.steps.join('\n') : '');
@@ -113,6 +133,11 @@ export default function DocumentsView({
       .map((s) => s.replace(/^\d+[\).\-\s]+/, '').trim())
       .filter(Boolean);
 
+    const parsedTimeline = editTimelineText
+      .split('\n')
+      .map((t) => t.replace(/^[•\-]\s*/, '').trim())
+      .filter(Boolean);
+
     const updatedItem = {
       ...editingIncident,
       id: editId.trim() || editingIncident.id,
@@ -120,6 +145,15 @@ export default function DocumentsView({
       project: editProject.trim(),
       category: editCategory.trim(),
       severity: editSeverity,
+      status: editStatus,
+      rca_status: editRcaStatus,
+      reported_by: editReportedBy.trim(),
+      noc_pic: editNocPic.trim(),
+      escalated_to: editEscalatedTo.trim(),
+      affected_users: editAffectedUsers.trim(),
+      reported_time: editReportedTime.trim(),
+      escalated_time: editEscalatedTime.trim(),
+      timeline: parsedTimeline,
       impact: editImpact.trim(),
       summary: editSummary.trim(),
       steps: parsedSteps
@@ -235,13 +269,13 @@ export default function DocumentsView({
                   Incident Status
                 </td>
                 <td className="px-2.5 py-2 border-r border-[#e2e8f0]">
-                  {targetPdf.status || 'Resolved'}
+                  {targetPdf.status || 'Open'}
                 </td>
                 <td className="bg-[#f1f5f9] font-bold text-[#14213d] px-2.5 py-2 border-r border-[#e2e8f0]">
                   RCA Status
                 </td>
                 <td className="px-2.5 py-2">
-                  {targetPdf.rcaStatus || targetPdf.rca_status || 'In Progress'}
+                  {targetPdf.rca_status || targetPdf.rcaStatus || 'In Progress'}
                 </td>
               </tr>
               <tr className="border-b border-[#e2e8f0]">
@@ -263,13 +297,13 @@ export default function DocumentsView({
                   Reported By
                 </td>
                 <td className="px-2.5 py-2 border-r border-[#e2e8f0]">
-                  {targetPdf.reportedBy || targetPdf.reported_by || '—'}
+                  {targetPdf.reported_by || targetPdf.reportedBy || '—'}
                 </td>
                 <td className="bg-[#f1f5f9] font-bold text-[#14213d] px-2.5 py-2 border-r border-[#e2e8f0]">
                   NOC PIC
                 </td>
                 <td className="px-2.5 py-2">
-                  {targetPdf.nocPic || targetPdf.noc_pic || '—'}
+                  {targetPdf.noc_pic || targetPdf.nocPic || '—'}
                 </td>
               </tr>
               <tr className="border-b border-[#e2e8f0]">
@@ -277,13 +311,13 @@ export default function DocumentsView({
                   Escalated To
                 </td>
                 <td className="px-2.5 py-2 border-r border-[#e2e8f0]">
-                  {targetPdf.escalatedTo || targetPdf.escalated_to || '—'}
+                  {targetPdf.escalated_to || targetPdf.escalatedTo || '—'}
                 </td>
                 <td className="bg-[#f1f5f9] font-bold text-[#14213d] px-2.5 py-2 border-r border-[#e2e8f0]">
                   Affected Users / Module
                 </td>
                 <td className="px-2.5 py-2">
-                  {targetPdf.affectedUsers || targetPdf.affected_users || '—'}
+                  {targetPdf.affected_users || targetPdf.affectedUsers || '—'}
                 </td>
               </tr>
               <tr className="border-b border-[#cbd5e1]">
@@ -291,13 +325,13 @@ export default function DocumentsView({
                   Reported Time
                 </td>
                 <td className="px-2.5 py-2 border-r border-[#e2e8f0]">
-                  {targetPdf.reportedTime || targetPdf.reported_time || '—'}
+                  {targetPdf.reported_time || targetPdf.reportedTime || '—'}
                 </td>
                 <td className="bg-[#f1f5f9] font-bold text-[#14213d] px-2.5 py-2 border-r border-[#e2e8f0]">
                   Escalated / Resolved Time
                 </td>
                 <td className="px-2.5 py-2">
-                  {targetPdf.escalatedTime || targetPdf.escalated_time || '—'}
+                  {targetPdf.escalated_time || targetPdf.escalatedTime || '—'}
                 </td>
               </tr>
             </tbody>
@@ -546,13 +580,14 @@ export default function DocumentsView({
         </div>
       </div>
 
+      {/* View Runbook Modal — Structured Matching PDF Layout */}
       {selectedIncident && (
         <div
           className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center z-[1000] p-5"
           onClick={() => setSelectedIncident(null)}
         >
           <div
-            className="w-full max-w-[750px] max-h-[90vh] overflow-y-auto rounded-xl p-6 sm:p-8 text-white"
+            className="w-full max-w-[780px] max-h-[90vh] overflow-y-auto rounded-xl p-6 sm:p-8 text-white"
             style={{
               backgroundColor: '#0e1015',
               border: '1px solid rgba(0, 178, 255, 0.4)',
@@ -560,25 +595,18 @@ export default function DocumentsView({
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-4 mb-6 pb-5 border-b border-white/10">
+            {/* Top Running Header + Title + Close Button */}
+            <div className="flex items-start justify-between gap-4 mb-5 pb-4 border-b border-white/10">
               <div>
-                <div className="flex items-center gap-2.5 mb-2 flex-wrap">
-                  <span className="text-xs font-bold tracking-wide text-[#00B2FF]">
-                    {selectedIncident.id}
-                  </span>
-                  <span
-                    className="text-xs font-semibold px-2.5 py-0.5 rounded text-[#FF5E00]"
-                    style={{
-                      background: 'rgba(255, 94, 0, 0.14)',
-                      border: '1px solid rgba(255, 94, 0, 0.38)'
-                    }}
-                  >
-                    {selectedIncident.severity}
-                  </span>
+                <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/45 mb-1.5">
+                  NOC TM PORTAL &nbsp;|&nbsp; INCIDENT REPORT &amp; SOP TEMPLATE
                 </div>
                 <h2 className="font-display text-xl sm:text-2xl font-bold m-0 text-white">
                   {selectedIncident.title}
                 </h2>
+                <p className="text-xs italic text-[#00B2FF] mt-1 mb-0">
+                  {selectedIncident.project || 'Telekom Malaysia (TM) Project Operations'} • Knowledge Base Record
+                </p>
               </div>
 
               <button
@@ -590,88 +618,181 @@ export default function DocumentsView({
               </button>
             </div>
 
-            <div
-              className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 p-4 rounded-lg"
-              style={{
-                background: 'rgba(255, 255, 255, 0.03)',
-                border: '1px solid rgba(255, 94, 0, 0.2)'
-              }}
-            >
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-white/60 mb-1">
-                  Affected Project
-                </div>
-                <div className="text-sm sm:text-[15px] font-semibold text-white">
-                  {selectedIncident.project}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-white/60 mb-1">
-                  Category
-                </div>
-                <div className="text-sm sm:text-[15px] font-semibold text-[#00B2FF]">
-                  {selectedIncident.category}
-                </div>
+            {/* Section 1: Incident Details & Ownership (6-Row x 4-Column Grid Matching PDF) */}
+            <div className="mb-6">
+              <h3 className="text-sm font-bold text-white pb-1.5 mb-3 mt-0 border-b-2 border-[#00B2FF]/70">
+                Incident Details &amp; Ownership
+              </h3>
+
+              <div
+                className="overflow-x-auto rounded-lg"
+                style={{ border: '1px solid rgba(255, 255, 255, 0.14)' }}
+              >
+                <table className="w-full border-collapse text-xs sm:text-[13px] text-left">
+                  <tbody>
+                    <tr className="border-b border-white/10">
+                      <th className="w-[22%] bg-white/[0.06] font-bold text-[#00B2FF] px-3 py-2.5 border-r border-white/10">
+                        Ticket / Case ID
+                      </th>
+                      <td className="w-[28%] px-3 py-2.5 text-white border-r border-white/10">
+                        {selectedIncident.id || '—'}
+                      </td>
+                      <th className="w-[22%] bg-white/[0.06] font-bold text-[#00B2FF] px-3 py-2.5 border-r border-white/10">
+                        Priority / Severity
+                      </th>
+                      <td className="w-[28%] px-3 py-2.5 text-[#FF5E00] font-semibold">
+                        {selectedIncident.severity || '—'}
+                      </td>
+                    </tr>
+
+                    <tr className="border-b border-white/10">
+                      <th className="bg-white/[0.06] font-bold text-[#00B2FF] px-3 py-2.5 border-r border-white/10">
+                        Incident Status
+                      </th>
+                      <td className="px-3 py-2.5 text-white/90 border-r border-white/10">
+                        {selectedIncident.status || 'Open'}
+                      </td>
+                      <th className="bg-white/[0.06] font-bold text-[#00B2FF] px-3 py-2.5 border-r border-white/10">
+                        RCA Status
+                      </th>
+                      <td className="px-3 py-2.5 text-white/90">
+                        {selectedIncident.rca_status || selectedIncident.rcaStatus || 'In Progress'}
+                      </td>
+                    </tr>
+
+                    <tr className="border-b border-white/10">
+                      <th className="bg-white/[0.06] font-bold text-[#00B2FF] px-3 py-2.5 border-r border-white/10">
+                        Project / Service
+                      </th>
+                      <td className="px-3 py-2.5 text-white/90 border-r border-white/10">
+                        {selectedIncident.project || 'Telekom Malaysia (TM) Project Operations'}
+                      </td>
+                      <th className="bg-white/[0.06] font-bold text-[#00B2FF] px-3 py-2.5 border-r border-white/10">
+                        Category / Label
+                      </th>
+                      <td className="px-3 py-2.5 text-white/90">
+                        {selectedIncident.category || 'System / Application level issue'}
+                      </td>
+                    </tr>
+
+                    <tr className="border-b border-white/10">
+                      <th className="bg-white/[0.06] font-bold text-[#00B2FF] px-3 py-2.5 border-r border-white/10">
+                        Reported By
+                      </th>
+                      <td className="px-3 py-2.5 text-white/90 border-r border-white/10">
+                        {selectedIncident.reported_by || selectedIncident.reportedBy || '—'}
+                      </td>
+                      <th className="bg-white/[0.06] font-bold text-[#00B2FF] px-3 py-2.5 border-r border-white/10">
+                        NOC PIC
+                      </th>
+                      <td className="px-3 py-2.5 text-white/90">
+                        {selectedIncident.noc_pic || selectedIncident.nocPic || '—'}
+                      </td>
+                    </tr>
+
+                    <tr className="border-b border-white/10">
+                      <th className="bg-white/[0.06] font-bold text-[#00B2FF] px-3 py-2.5 border-r border-white/10">
+                        Escalated To
+                      </th>
+                      <td className="px-3 py-2.5 text-white/90 border-r border-white/10">
+                        {selectedIncident.escalated_to || selectedIncident.escalatedTo || '—'}
+                      </td>
+                      <th className="bg-white/[0.06] font-bold text-[#00B2FF] px-3 py-2.5 border-r border-white/10">
+                        Affected Users / Module
+                      </th>
+                      <td className="px-3 py-2.5 text-white/90">
+                        {selectedIncident.affected_users || selectedIncident.affectedUsers || '—'}
+                      </td>
+                    </tr>
+
+                    <tr>
+                      <th className="bg-white/[0.06] font-bold text-[#00B2FF] px-3 py-2.5 border-r border-white/10">
+                        Reported Time
+                      </th>
+                      <td className="px-3 py-2.5 text-white/90 border-r border-white/10">
+                        {selectedIncident.reported_time || selectedIncident.reportedTime || '—'}
+                      </td>
+                      <th className="bg-white/[0.06] font-bold text-[#00B2FF] px-3 py-2.5 border-r border-white/10">
+                        Escalated / Resolved Time
+                      </th>
+                      <td className="px-3 py-2.5 text-white/90">
+                        {selectedIncident.escalated_time || selectedIncident.escalatedTime || '—'}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             </div>
 
-            <div className="flex flex-col gap-5 mb-7">
-              <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#FF5E00] mb-2 mt-0">
-                  Business Impact
-                </h4>
-                <p
-                  className="m-0 text-sm sm:text-[15px] text-white/90 leading-relaxed px-4 py-3 rounded-r-lg"
-                  style={{
-                    background: 'rgba(255, 94, 0, 0.1)',
-                    borderLeft: '3px solid #FF5E00'
-                  }}
-                >
-                  {selectedIncident.impact}
+            {/* Section 2: Executive Summary & Operational Impact */}
+            <div className="mb-6">
+              <h3 className="text-sm font-bold text-[#00B2FF] mb-2 mt-0">
+                Executive Summary &amp; Operational Impact
+              </h3>
+              <div
+                className="rounded-lg p-4 flex flex-col gap-2 text-sm text-white/90 leading-relaxed"
+                style={{
+                  background: 'rgba(255, 255, 255, 0.03)',
+                  border: '1px solid rgba(255, 255, 255, 0.1)'
+                }}
+              >
+                <p className="m-0">
+                  <strong className="text-white">Summary:</strong> {selectedIncident.summary || '—'}
+                </p>
+                <p className="m-0">
+                  <strong className="text-[#FF5E00]">Impact:</strong> {selectedIncident.impact || '—'}
                 </p>
               </div>
+            </div>
 
-              <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00B2FF] mb-2 mt-0">
-                  Incident Summary
-                </h4>
-                <p
-                  className="m-0 text-sm sm:text-[15px] text-white/90 leading-relaxed px-4 py-3 rounded-lg"
+            {/* Section 3: Case & Escalation Timeline (When Present) */}
+            {Array.isArray(selectedIncident.timeline) && selectedIncident.timeline.length > 0 && (
+              <div className="mb-6">
+                <h3 className="text-sm font-bold text-[#00B2FF] mb-2 mt-0">
+                  Case &amp; Escalation Timeline
+                </h3>
+                <ul
+                  className="list-disc pl-6 rounded-lg py-3 pr-4 text-sm text-white/90 leading-relaxed space-y-1.5 m-0"
                   style={{
                     background: 'rgba(255, 255, 255, 0.03)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)'
+                    border: '1px solid rgba(255, 255, 255, 0.1)'
                   }}
                 >
-                  {selectedIncident.summary}
-                </p>
+                  {selectedIncident.timeline.map((entry: string, idx: number) => (
+                    <li key={idx}>{entry}</li>
+                  ))}
+                </ul>
               </div>
+            )}
 
-              <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00B2FF] mb-2.5 mt-0">
-                  Step-by-Step Resolution Workflow
-                </h4>
-                <div className="flex flex-col gap-2">
-                  {Array.isArray(selectedIncident.steps) &&
-                    selectedIncident.steps.map((step: string, idx: number) => (
-                      <div
-                        key={idx}
-                        className="flex items-start gap-3 px-4 py-3 rounded-lg text-sm sm:text-[15px] text-white/90"
-                        style={{
-                          background: 'rgba(0, 178, 255, 0.06)',
-                          border: '1px solid rgba(0, 178, 255, 0.2)'
-                        }}
-                      >
-                        <span className="text-xs font-bold text-[#FF5E00] pt-0.5 shrink-0">
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <span className="leading-relaxed">{step}</span>
-                      </div>
-                    ))}
-                </div>
-              </div>
+            {/* Section 4: Troubleshooting & Escalation Procedure (SOP) */}
+            <div className="mb-6">
+              <h3 className="text-sm font-bold text-[#00B2FF] mb-2 mt-0">
+                Troubleshooting &amp; Escalation Procedure (SOP)
+              </h3>
+              {Array.isArray(selectedIncident.steps) && selectedIncident.steps.length > 0 ? (
+                <ol
+                  className="list-decimal pl-6 rounded-lg py-3 pr-4 text-sm text-white/90 leading-relaxed space-y-1.5 m-0"
+                  style={{
+                    background: 'rgba(0, 178, 255, 0.05)',
+                    border: '1px solid rgba(0, 178, 255, 0.22)'
+                  }}
+                >
+                  {selectedIncident.steps.map((step: string, idx: number) => (
+                    <li key={idx}>{step}</li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="text-xs text-white/50 italic m-0">No steps documented.</p>
+              )}
             </div>
 
-            <div className="flex flex-wrap justify-end gap-3 pt-5 border-t border-white/10">
+            {/* Footer Note + Action Buttons */}
+            <div className="text-center text-[11px] text-white/45 pb-4 mb-5 border-b border-white/10">
+              Telekom Malaysia (TM) Project Operations • Knowledge Base &amp; Runbook Template
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-3">
               <button
                 type="button"
                 onClick={() => handleDownloadPdf(null, selectedIncident)}
@@ -710,13 +831,14 @@ export default function DocumentsView({
         </div>
       )}
 
+      {/* Edit Runbook Modal */}
       {editingIncident && (
         <div
           className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center z-[1001] p-5"
           onClick={() => setEditingIncident(null)}
         >
           <div
-            className="w-full max-w-[560px] max-h-[90vh] overflow-y-auto rounded-xl p-6 sm:p-7 text-white"
+            className="w-full max-w-[620px] max-h-[90vh] overflow-y-auto rounded-xl p-6 sm:p-7 text-white"
             style={{
               backgroundColor: '#0e1015',
               border: '1px solid rgba(255, 94, 0, 0.45)',
@@ -732,7 +854,7 @@ export default function DocumentsView({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
-                    Incident ID
+                    Ticket / Case ID
                   </label>
                   <input
                     type="text"
@@ -744,7 +866,7 @@ export default function DocumentsView({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
-                    Severity
+                    Priority / Severity
                   </label>
                   <select
                     value={editSeverity}
@@ -756,6 +878,11 @@ export default function DocumentsView({
                         {sev}
                       </option>
                     ))}
+                    {!SEVERITY_OPTIONS.includes(editSeverity) && editSeverity && (
+                      <option value={editSeverity} className="bg-[#0e1015] text-white">
+                        {editSeverity}
+                      </option>
+                    )}
                   </select>
                 </div>
               </div>
@@ -776,7 +903,39 @@ export default function DocumentsView({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
-                    Affected Project
+                    Incident Status
+                  </label>
+                  <select
+                    value={editStatus}
+                    onChange={(e) => setEditStatus(e.target.value)}
+                    className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#00B2FF]"
+                  >
+                    <option value="Open" className="bg-[#0e1015] text-white">Open</option>
+                    <option value="Investigating" className="bg-[#0e1015] text-white">Investigating</option>
+                    <option value="Escalated" className="bg-[#0e1015] text-white">Escalated</option>
+                    <option value="Resolved" className="bg-[#0e1015] text-white">Resolved</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+                    RCA Status
+                  </label>
+                  <select
+                    value={editRcaStatus}
+                    onChange={(e) => setEditRcaStatus(e.target.value)}
+                    className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#00B2FF]"
+                  >
+                    <option value="Not Started" className="bg-[#0e1015] text-white">Not Started</option>
+                    <option value="In Progress" className="bg-[#0e1015] text-white">In Progress</option>
+                    <option value="Completed" className="bg-[#0e1015] text-white">Completed</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+                    Project / Service
                   </label>
                   <input
                     type="text"
@@ -787,7 +946,7 @@ export default function DocumentsView({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
-                    Category
+                    Category / Label
                   </label>
                   <input
                     type="text"
@@ -798,21 +957,84 @@ export default function DocumentsView({
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
-                  Business Impact
-                </label>
-                <textarea
-                  rows={2}
-                  value={editImpact}
-                  onChange={(e) => setEditImpact(e.target.value)}
-                  className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#FF5E00] resize-y"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+                    Reported By
+                  </label>
+                  <input
+                    type="text"
+                    value={editReportedBy}
+                    onChange={(e) => setEditReportedBy(e.target.value)}
+                    className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#00B2FF]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+                    NOC PIC
+                  </label>
+                  <input
+                    type="text"
+                    value={editNocPic}
+                    onChange={(e) => setEditNocPic(e.target.value)}
+                    className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#00B2FF]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+                    Escalated To
+                  </label>
+                  <input
+                    type="text"
+                    value={editEscalatedTo}
+                    onChange={(e) => setEditEscalatedTo(e.target.value)}
+                    className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#00B2FF]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+                    Affected Users / Module
+                  </label>
+                  <input
+                    type="text"
+                    value={editAffectedUsers}
+                    onChange={(e) => setEditAffectedUsers(e.target.value)}
+                    className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#00B2FF]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+                    Reported Time
+                  </label>
+                  <input
+                    type="text"
+                    value={editReportedTime}
+                    onChange={(e) => setEditReportedTime(e.target.value)}
+                    className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#00B2FF]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+                    Escalated / Resolved Time
+                  </label>
+                  <input
+                    type="text"
+                    value={editEscalatedTime}
+                    onChange={(e) => setEditEscalatedTime(e.target.value)}
+                    className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#00B2FF]"
+                  />
+                </div>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
-                  Incident Summary
+                  Executive Summary
                 </label>
                 <textarea
                   rows={2}
@@ -824,7 +1046,31 @@ export default function DocumentsView({
 
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
-                  Resolution Steps (one per line)
+                  Operational Impact
+                </label>
+                <textarea
+                  rows={2}
+                  value={editImpact}
+                  onChange={(e) => setEditImpact(e.target.value)}
+                  className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#FF5E00] resize-y"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+                  Case &amp; Escalation Timeline (one per line)
+                </label>
+                <textarea
+                  rows={3}
+                  value={editTimelineText}
+                  onChange={(e) => setEditTimelineText(e.target.value)}
+                  className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#00B2FF] resize-y"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+                  Troubleshooting &amp; Escalation Procedure (SOP) (one per line)
                 </label>
                 <textarea
                   rows={4}
