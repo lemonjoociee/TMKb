@@ -11,20 +11,22 @@ interface ScheduleRow {
   schedule_month: string;
   day_num: number;
   day_name: string;
-  day_shift: string;
+  morning_shift: string;
+  evening_shift: string;
   office_hours: string[];
-  night_shift: string;
-  cyberjaya: string;
+  malacca: string;
+  kuching: string;
   leaves: string;
   replacement: string;
   remarks: string;
 }
 
 type BulkFieldType =
-  | 'day_shift'
+  | 'morning_shift'
+  | 'evening_shift'
   | 'office_hours'
-  | 'night_shift'
-  | 'cyberjaya'
+  | 'malacca'
+  | 'kuching'
   | 'leaves'
   | 'replacement'
   | 'remarks';
@@ -49,46 +51,47 @@ const KNOWN_STAFF = [
 ];
 
 const BULK_FIELD_OPTIONS: { value: BulkFieldType; label: string }[] = [
-  { value: 'day_shift', label: 'Day Shift' },
+  { value: 'morning_shift', label: 'Morning Shift' },
+  { value: 'evening_shift', label: 'Evening Shift' },
   { value: 'office_hours', label: 'Office Hours' },
-  { value: 'night_shift', label: 'Night Shift' },
-  { value: 'cyberjaya', label: 'Cyberjaya' },
+  { value: 'malacca', label: 'Malacca' },
+  { value: 'kuching', label: 'Kuching' },
   { value: 'leaves', label: 'Leaves' },
   { value: 'replacement', label: 'Replacement' },
   { value: 'remarks', label: 'Remarks' }
 ];
 
 const NOV_2026_OVERRIDES: Record<number, Partial<ScheduleRow>> = {
-  1: { day_shift: 'Izzul', night_shift: 'Naz Han' },
-  2: { day_shift: 'Izzul', office_hours: ['Rajeev', 'Nina', 'Sabbir'], night_shift: 'Naz Han', cyberjaya: 'Vikneswaran' },
-  3: { day_shift: 'Dani', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], night_shift: 'Shahmi', cyberjaya: 'Vikneswaran' },
-  4: { day_shift: 'Dani', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], night_shift: 'Shahmi', cyberjaya: 'Vikneswaran', leaves: 'Nina MIA' },
-  5: { day_shift: 'Dani', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], night_shift: 'Shahmi', cyberjaya: 'Vikneswaran', leaves: 'AL - Nina' },
-  6: { day_shift: 'Dani', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], night_shift: 'Shahmi', cyberjaya: 'Vikneswaran', leaves: 'AL - Sabbir' },
-  7: { day_shift: 'Naz Han', night_shift: 'Izzul' },
-  8: { day_shift: 'Naz Han', night_shift: 'Izzul' },
-  9: { day_shift: 'Naz Han', office_hours: ['DIWALI PH'], night_shift: 'Izzul', cyberjaya: 'PH' },
-  10: { day_shift: 'Naz Han', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], night_shift: 'Izzul', cyberjaya: 'Vikneswaran', leaves: 'AL - Vik, Rajeev & Kaven', replacement: 'SHAHMI @ CJ' },
-  11: { day_shift: 'Dani', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], night_shift: 'Shahmi', cyberjaya: 'Vikneswaran', leaves: 'AL - Vik, Rajeev', replacement: 'SHAHMI @ CJ | KAVEN NIGHT SHIFT' },
-  12: { day_shift: 'Dani', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], night_shift: 'Shahmi', cyberjaya: 'Vikneswaran', leaves: 'AL - Vik, Rajeev', replacement: 'SHAHMI @ CJ | KAVEN NIGHT SHIFT' },
-  13: { day_shift: 'Dani', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], night_shift: 'Shahmi', cyberjaya: 'Vikneswaran', leaves: 'AL - Rajeev', replacement: 'KAVEN NIGHT SHIFT' },
-  14: { day_shift: 'Dani', night_shift: 'Shahmi' },
-  15: { day_shift: 'Naz Han', night_shift: 'Izzul' },
-  16: { day_shift: 'Naz Han', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], night_shift: 'Izzul', cyberjaya: 'Vikneswaran', replacement: 'SHAHMI OFFICE HOURS' },
-  17: { day_shift: 'Naz Han', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], night_shift: 'Izzul', cyberjaya: 'Vikneswaran', replacement: 'SHAHMI OFFICE HOURS' },
-  18: { day_shift: 'Naz Han', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], night_shift: 'Izzul', cyberjaya: 'Vikneswaran' },
-  19: { day_shift: 'Shahmi', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], night_shift: 'Dani', cyberjaya: 'Vikneswaran' },
-  20: { day_shift: 'Shahmi', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], night_shift: 'Dani', cyberjaya: 'Vikneswaran' },
-  21: { day_shift: 'Shahmi', night_shift: 'Dani' },
-  22: { day_shift: 'Shahmi', night_shift: 'Dani' },
-  23: { day_shift: 'Izzul', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], night_shift: 'Naz Han', cyberjaya: 'Vikneswaran', leaves: 'AL - Izzul & Naz', replacement: 'KAVEN DAY SHIFT' },
-  24: { day_shift: 'Izzul', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], night_shift: 'Naz Han', cyberjaya: 'Vikneswaran', leaves: 'AL - Izzul', replacement: 'KAVEN DAY SHIFT' },
-  25: { day_shift: 'Izzul', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], night_shift: 'Naz Han', cyberjaya: 'Vikneswaran' },
-  26: { day_shift: 'Izzul', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], night_shift: 'Naz Han', cyberjaya: 'Vikneswaran' },
-  27: { day_shift: 'Shahmi', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], night_shift: 'Dani', cyberjaya: 'Vikneswaran' },
-  28: { day_shift: 'Shahmi', night_shift: 'Dani' },
-  29: { day_shift: 'Shahmi', night_shift: 'Dani' },
-  30: { day_shift: 'Shahmi', office_hours: ['Rajeev', 'Nina', 'Sabbir'], night_shift: 'Dani', cyberjaya: 'Vikneswaran' }
+  1: { morning_shift: 'Izzul', evening_shift: 'Naz Han' },
+  2: { morning_shift: 'Izzul', office_hours: ['Rajeev', 'Nina', 'Sabbir'], evening_shift: 'Naz Han', malacca: 'Vikneswaran' },
+  3: { morning_shift: 'Dani', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], evening_shift: 'Shahmi', malacca: 'Vikneswaran' },
+  4: { morning_shift: 'Dani', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], evening_shift: 'Shahmi', malacca: 'Vikneswaran', leaves: 'Nina MIA' },
+  5: { morning_shift: 'Dani', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], evening_shift: 'Shahmi', malacca: 'Vikneswaran', leaves: 'AL - Nina' },
+  6: { morning_shift: 'Dani', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], evening_shift: 'Shahmi', malacca: 'Vikneswaran', leaves: 'AL - Sabbir' },
+  7: { morning_shift: 'Naz Han', evening_shift: 'Izzul' },
+  8: { morning_shift: 'Naz Han', evening_shift: 'Izzul' },
+  9: { morning_shift: 'Naz Han', office_hours: ['DIWALI PH'], evening_shift: 'Izzul', remarks: 'PH' },
+  10: { morning_shift: 'Naz Han', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], evening_shift: 'Izzul', malacca: 'Vikneswaran', leaves: 'AL - Vik, Rajeev & Kaven', replacement: 'SHAHMI @ MLK' },
+  11: { morning_shift: 'Dani', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], evening_shift: 'Shahmi', malacca: 'Vikneswaran', leaves: 'AL - Vik, Rajeev', replacement: 'SHAHMI @ MLK | KAVEN EVENING SHIFT' },
+  12: { morning_shift: 'Dani', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], evening_shift: 'Shahmi', malacca: 'Vikneswaran', leaves: 'AL - Vik, Rajeev', replacement: 'SHAHMI @ MLK | KAVEN EVENING SHIFT' },
+  13: { morning_shift: 'Dani', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], evening_shift: 'Shahmi', malacca: 'Vikneswaran', leaves: 'AL - Rajeev', replacement: 'KAVEN EVENING SHIFT' },
+  14: { morning_shift: 'Dani', evening_shift: 'Shahmi' },
+  15: { morning_shift: 'Naz Han', evening_shift: 'Izzul' },
+  16: { morning_shift: 'Naz Han', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], evening_shift: 'Izzul', malacca: 'Vikneswaran', replacement: 'SHAHMI OFFICE HOURS' },
+  17: { morning_shift: 'Naz Han', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], evening_shift: 'Izzul', malacca: 'Vikneswaran', replacement: 'SHAHMI OFFICE HOURS' },
+  18: { morning_shift: 'Naz Han', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], evening_shift: 'Izzul', malacca: 'Vikneswaran' },
+  19: { morning_shift: 'Shahmi', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], evening_shift: 'Dani', malacca: 'Vikneswaran' },
+  20: { morning_shift: 'Shahmi', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], evening_shift: 'Dani', malacca: 'Vikneswaran' },
+  21: { morning_shift: 'Shahmi', evening_shift: 'Dani' },
+  22: { morning_shift: 'Shahmi', evening_shift: 'Dani' },
+  23: { morning_shift: 'Izzul', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], evening_shift: 'Naz Han', malacca: 'Vikneswaran', leaves: 'AL - Izzul & Naz', replacement: 'KAVEN MORNING SHIFT' },
+  24: { morning_shift: 'Izzul', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], evening_shift: 'Naz Han', malacca: 'Vikneswaran', leaves: 'AL - Izzul', replacement: 'KAVEN MORNING SHIFT' },
+  25: { morning_shift: 'Izzul', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], evening_shift: 'Naz Han', malacca: 'Vikneswaran' },
+  26: { morning_shift: 'Izzul', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], evening_shift: 'Naz Han', malacca: 'Vikneswaran' },
+  27: { morning_shift: 'Shahmi', office_hours: ['Rajeev', 'Nina', 'Sabbir', 'Kaven'], evening_shift: 'Dani', malacca: 'Vikneswaran' },
+  28: { morning_shift: 'Shahmi', evening_shift: 'Dani' },
+  29: { morning_shift: 'Shahmi', evening_shift: 'Dani' },
+  30: { morning_shift: 'Shahmi', office_hours: ['Rajeev', 'Nina', 'Sabbir'], evening_shift: 'Dani', malacca: 'Vikneswaran' }
 };
 
 function parseMonthLabel(monthLabel: string): { year: number; monthIndex: number } {
@@ -113,10 +116,11 @@ function generateMonthTemplate(monthLabel: string): ScheduleRow[] {
       schedule_month: monthLabel,
       day_num: dayNum,
       day_name: dayName,
-      day_shift: '',
+      morning_shift: '',
+      evening_shift: '',
       office_hours: isWeekday ? ['Rajeev', 'Nina', 'Sabbir', 'Kaven'] : [],
-      night_shift: '',
-      cyberjaya: isWeekday ? 'Vikneswaran' : '',
+      malacca: isWeekday ? 'Vikneswaran' : '',
+      kuching: '',
       leaves: '',
       replacement: '',
       remarks: ''
@@ -163,10 +167,10 @@ export default function ScheduleView({ userRole, onBack }: ScheduleViewProps) {
   const isAdmin = userRole?.toLowerCase() === 'admin';
 
   const [selectedYear, setSelectedYear] = useState<number>(2026);
-  const [selectedMonthName, setSelectedMonthName] = useState<string>('November');
+  const [selectedMonthName, setSelectedMonthName] = useState<string>('December');
   const selectedMonth = `${selectedMonthName} ${selectedYear}`;
 
-  const [rows, setRows] = useState<ScheduleRow[]>(() => generateMonthTemplate('November 2026'));
+  const [rows, setRows] = useState<ScheduleRow[]>(() => generateMonthTemplate('December 2026'));
   const [searchQuery, setSearchQuery] = useState('');
   const [editingRow, setEditingRow] = useState<ScheduleRow | null>(null);
   const [isAdding, setIsAdding] = useState(false);
@@ -175,17 +179,18 @@ export default function ScheduleView({ userRole, onBack }: ScheduleViewProps) {
   // Bulk Assign Modal State (One Person / One Month)
   const [showBulkModal, setShowBulkModal] = useState(false);
   const [bulkPerson, setBulkPerson] = useState('Izzul');
-  const [bulkField, setBulkField] = useState<BulkFieldType>('day_shift');
+  const [bulkField, setBulkField] = useState<BulkFieldType>('morning_shift');
   const [selectedDays, setSelectedDays] = useState<number[]>([]);
   const [savingBulk, setSavingBulk] = useState(false);
 
   // Single-Day Form State
   const [dayNum, setDayNum] = useState<number>(1);
   const [dayName, setDayName] = useState('MON');
-  const [dayShift, setDayShift] = useState('');
+  const [morningShift, setMorningShift] = useState('');
+  const [eveningShift, setEveningShift] = useState('');
   const [officeHoursText, setOfficeHoursText] = useState('Rajeev, Nina, Sabbir, Kaven');
-  const [nightShift, setNightShift] = useState('');
-  const [cyberjaya, setCyberjaya] = useState('');
+  const [malacca, setMalacca] = useState('');
+  const [kuching, setKuching] = useState('');
   const [leaves, setLeaves] = useState('');
   const [replacement, setReplacement] = useState('');
   const [remarks, setRemarks] = useState('');
@@ -205,8 +210,19 @@ export default function ScheduleView({ userRole, onBack }: ScheduleViewProps) {
         if (!error && data && data.length > 0) {
           const mergedMap = new Map<number, ScheduleRow>();
           template.forEach((item) => mergedMap.set(item.day_num, item));
-          data.forEach((dbRow: ScheduleRow) => {
-            mergedMap.set(dbRow.day_num, dbRow);
+          data.forEach((dbRow: any) => {
+            const normalized: ScheduleRow = {
+              ...dbRow,
+              morning_shift: dbRow.morning_shift ?? dbRow.day_shift ?? '',
+              evening_shift: dbRow.evening_shift ?? dbRow.night_shift ?? '',
+              office_hours: Array.isArray(dbRow.office_hours) ? dbRow.office_hours : [],
+              malacca: dbRow.malacca ?? '',
+              kuching: dbRow.kuching ?? '',
+              leaves: dbRow.leaves ?? '',
+              replacement: dbRow.replacement ?? '',
+              remarks: dbRow.remarks ?? ''
+            };
+            mergedMap.set(normalized.day_num, normalized);
           });
           setRows(Array.from(mergedMap.values()).sort((a, b) => a.day_num - b.day_num));
         }
@@ -224,10 +240,11 @@ export default function ScheduleView({ userRole, onBack }: ScheduleViewProps) {
     return rows.filter((r) =>
       String(r.day_num).includes(q) ||
       r.day_name?.toLowerCase().includes(q) ||
-      r.day_shift?.toLowerCase().includes(q) ||
+      r.morning_shift?.toLowerCase().includes(q) ||
+      r.evening_shift?.toLowerCase().includes(q) ||
       r.office_hours?.some((p) => p.toLowerCase().includes(q)) ||
-      r.night_shift?.toLowerCase().includes(q) ||
-      r.cyberjaya?.toLowerCase().includes(q) ||
+      r.malacca?.toLowerCase().includes(q) ||
+      r.kuching?.toLowerCase().includes(q) ||
       r.leaves?.toLowerCase().includes(q) ||
       r.replacement?.toLowerCase().includes(q) ||
       r.remarks?.toLowerCase().includes(q)
@@ -240,7 +257,7 @@ export default function ScheduleView({ userRole, onBack }: ScheduleViewProps) {
       .filter((r) => r.day_name !== 'SAT' && r.day_name !== 'SUN')
       .map((r) => r.day_num);
     setBulkPerson('Izzul');
-    setBulkField('day_shift');
+    setBulkField('morning_shift');
     setSelectedDays(weekdayNums);
     setShowBulkModal(true);
   };
@@ -302,10 +319,11 @@ export default function ScheduleView({ userRole, onBack }: ScheduleViewProps) {
           schedule_month: selectedMonth,
           day_num: item.day_num,
           day_name: item.day_name,
-          day_shift: item.day_shift,
+          morning_shift: item.morning_shift,
+          evening_shift: item.evening_shift,
           office_hours: item.office_hours,
-          night_shift: item.night_shift,
-          cyberjaya: item.cyberjaya,
+          malacca: item.malacca,
+          kuching: item.kuching,
           leaves: item.leaves,
           replacement: item.replacement,
           remarks: item.remarks
@@ -341,10 +359,11 @@ export default function ScheduleView({ userRole, onBack }: ScheduleViewProps) {
     setIsAdding(true);
     setDayNum(nextDay);
     setDayName(computedDayName);
-    setDayShift('');
+    setMorningShift('');
+    setEveningShift('');
     setOfficeHoursText('Rajeev, Nina, Sabbir, Kaven');
-    setNightShift('');
-    setCyberjaya('Vikneswaran');
+    setMalacca('Vikneswaran');
+    setKuching('');
     setLeaves('');
     setReplacement('');
     setRemarks('');
@@ -356,10 +375,11 @@ export default function ScheduleView({ userRole, onBack }: ScheduleViewProps) {
     setEditingRow(row);
     setDayNum(row.day_num);
     setDayName(row.day_name);
-    setDayShift(row.day_shift || '');
+    setMorningShift(row.morning_shift || '');
+    setEveningShift(row.evening_shift || '');
     setOfficeHoursText((row.office_hours || []).join(', '));
-    setNightShift(row.night_shift || '');
-    setCyberjaya(row.cyberjaya || '');
+    setMalacca(row.malacca || '');
+    setKuching(row.kuching || '');
     setLeaves(row.leaves || '');
     setReplacement(row.replacement || '');
     setRemarks(row.remarks || '');
@@ -378,10 +398,11 @@ export default function ScheduleView({ userRole, onBack }: ScheduleViewProps) {
       schedule_month: selectedMonth,
       day_num: Number(dayNum),
       day_name: dayName.trim().toUpperCase(),
-      day_shift: dayShift.trim(),
+      morning_shift: morningShift.trim(),
+      evening_shift: eveningShift.trim(),
       office_hours: parsedOfficeHours,
-      night_shift: nightShift.trim(),
-      cyberjaya: cyberjaya.trim(),
+      malacca: malacca.trim(),
+      kuching: kuching.trim(),
       leaves: leaves.trim(),
       replacement: replacement.trim(),
       remarks: remarks.trim()
@@ -427,7 +448,7 @@ export default function ScheduleView({ userRole, onBack }: ScheduleViewProps) {
 
   return (
     <div className="w-full min-h-screen px-4 sm:px-8 py-8 sm:py-10 text-white relative z-10">
-      <div className="max-w-[1240px] mx-auto">
+      <div className="max-w-[1280px] mx-auto">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div>
@@ -437,7 +458,7 @@ export default function ScheduleView({ userRole, onBack }: ScheduleViewProps) {
             <p className="text-sm text-white/70 mt-1.5 mb-0">
               {isAdmin
                 ? 'Admin mode: Bulk-assign one person across a month, or edit individual days.'
-                : 'View-only mode: Shift roster, Cyberjaya coverage, leaves, and replacements.'}
+                : 'View-only mode: Shift roster, Malacca & Kuching coverage, leaves, replacements, and remarks.'}
             </p>
           </div>
 
@@ -548,17 +569,18 @@ export default function ScheduleView({ userRole, onBack }: ScheduleViewProps) {
             boxShadow: '0 18px 45px rgba(0, 0, 0, 0.65)'
           }}
         >
-          <table className="w-full border-collapse text-xs sm:text-sm min-w-[980px]">
+          <table className="w-full border-collapse text-xs sm:text-sm min-w-[1060px]">
             <thead>
               <tr
                 className="font-display text-[11px] uppercase tracking-[0.14em] text-[#00B2FF] border-b border-white/10"
                 style={{ background: 'rgba(255, 255, 255, 0.03)' }}
               >
                 <th className="py-3.5 px-2.5 text-center w-[95px]">Date / Day</th>
-                <th className="py-3.5 px-2.5 text-center w-[115px]">Day Shift</th>
-                <th className="py-3.5 px-2.5 text-center w-[250px]">Office Hours</th>
-                <th className="py-3.5 px-2.5 text-center w-[115px]">Night Shift</th>
-                <th className="py-3.5 px-2.5 text-center w-[120px]">Cyberjaya</th>
+                <th className="py-3.5 px-2.5 text-center w-[125px]">Morning Shift</th>
+                <th className="py-3.5 px-2.5 text-center w-[125px]">Evening Shift</th>
+                <th className="py-3.5 px-2.5 text-center w-[230px]">Office Hours</th>
+                <th className="py-3.5 px-2.5 text-center w-[115px]">Malacca</th>
+                <th className="py-3.5 px-2.5 text-center w-[115px]">Kuching</th>
                 <th className="py-3.5 px-2.5 text-center">Leaves</th>
                 <th className="py-3.5 px-2.5 text-center">Replacement</th>
                 <th className="py-3.5 px-2.5 text-center">Remarks</th>
@@ -583,12 +605,23 @@ export default function ScheduleView({ userRole, onBack }: ScheduleViewProps) {
                     </td>
 
                     <td className="py-2.5 px-2 text-center">
-                      {row.day_shift && (
+                      {row.morning_shift && (
                         <span
-                          style={getBadgeStyle(row.day_shift)}
+                          style={getBadgeStyle(row.morning_shift)}
                           className="inline-block w-full py-1 px-2 rounded font-bold text-xs"
                         >
-                          {row.day_shift}
+                          {row.morning_shift}
+                        </span>
+                      )}
+                    </td>
+
+                    <td className="py-2.5 px-2 text-center">
+                      {row.evening_shift && (
+                        <span
+                          style={getBadgeStyle(row.evening_shift)}
+                          className="inline-block w-full py-1 px-2 rounded font-bold text-xs"
+                        >
+                          {row.evening_shift}
                         </span>
                       )}
                     </td>
@@ -613,23 +646,23 @@ export default function ScheduleView({ userRole, onBack }: ScheduleViewProps) {
                     </td>
 
                     <td className="py-2.5 px-2 text-center">
-                      {row.night_shift && (
+                      {row.malacca && (
                         <span
-                          style={getBadgeStyle(row.night_shift)}
+                          style={getBadgeStyle(row.malacca)}
                           className="inline-block w-full py-1 px-2 rounded font-bold text-xs"
                         >
-                          {row.night_shift}
+                          {row.malacca}
                         </span>
                       )}
                     </td>
 
                     <td className="py-2.5 px-2 text-center">
-                      {row.cyberjaya && (
+                      {row.kuching && (
                         <span
-                          style={getBadgeStyle(row.cyberjaya)}
+                          style={getBadgeStyle(row.kuching)}
                           className="inline-block w-full py-1 px-2 rounded font-bold text-xs"
                         >
-                          {row.cyberjaya}
+                          {row.kuching}
                         </span>
                       )}
                     </td>
@@ -840,7 +873,7 @@ export default function ScheduleView({ userRole, onBack }: ScheduleViewProps) {
       {isAdmin && (isAdding || editingRow) && (
         <div className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center z-[1000] p-5">
           <div
-            className="w-full max-w-[460px] max-h-[90vh] overflow-y-auto rounded-xl p-6 sm:p-7 text-white"
+            className="w-full max-w-[480px] max-h-[90vh] overflow-y-auto rounded-xl p-6 sm:p-7 text-white"
             style={{
               backgroundColor: '#0e1015',
               border: '1px solid rgba(0, 178, 255, 0.4)',
@@ -881,17 +914,31 @@ export default function ScheduleView({ userRole, onBack }: ScheduleViewProps) {
                 </div>
               </div>
 
-              <div>
-                <label className="block font-display text-[11px] font-bold uppercase tracking-wider text-white/65 mb-1">
-                  Day Shift
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Izzul, Dani, Naz Han, Shahmi"
-                  value={dayShift}
-                  onChange={(e) => setDayShift(e.target.value)}
-                  className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2 text-sm text-white placeholder-white/35 outline-none focus:border-[#00B2FF]"
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-display text-[11px] font-bold uppercase tracking-wider text-white/65 mb-1">
+                    Morning Shift
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Izzul, Dani"
+                    value={morningShift}
+                    onChange={(e) => setMorningShift(e.target.value)}
+                    className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2 text-sm text-white placeholder-white/35 outline-none focus:border-[#00B2FF]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-display text-[11px] font-bold uppercase tracking-wider text-white/65 mb-1">
+                    Evening Shift
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Shahmi, Naz Han"
+                    value={eveningShift}
+                    onChange={(e) => setEveningShift(e.target.value)}
+                    className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2 text-sm text-white placeholder-white/35 outline-none focus:border-[#FF5E00]"
+                  />
+                </div>
               </div>
 
               <div>
@@ -910,24 +957,26 @@ export default function ScheduleView({ userRole, onBack }: ScheduleViewProps) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-display text-[11px] font-bold uppercase tracking-wider text-white/65 mb-1">
-                    Night Shift
+                    Malacca
                   </label>
                   <input
                     type="text"
-                    value={nightShift}
-                    onChange={(e) => setNightShift(e.target.value)}
-                    className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2 text-sm text-white outline-none focus:border-[#FF5E00]"
+                    placeholder="e.g. Vikneswaran"
+                    value={malacca}
+                    onChange={(e) => setMalacca(e.target.value)}
+                    className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2 text-sm text-white placeholder-white/35 outline-none focus:border-[#FF5E00]"
                   />
                 </div>
                 <div>
                   <label className="block font-display text-[11px] font-bold uppercase tracking-wider text-white/65 mb-1">
-                    Cyberjaya
+                    Kuching
                   </label>
                   <input
                     type="text"
-                    value={cyberjaya}
-                    onChange={(e) => setCyberjaya(e.target.value)}
-                    className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2 text-sm text-white outline-none focus:border-[#FF5E00]"
+                    placeholder="e.g. Engineer name"
+                    value={kuching}
+                    onChange={(e) => setKuching(e.target.value)}
+                    className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2 text-sm text-white placeholder-white/35 outline-none focus:border-[#00B2FF]"
                   />
                 </div>
               </div>
@@ -951,7 +1000,7 @@ export default function ScheduleView({ userRole, onBack }: ScheduleViewProps) {
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. SHAHMI @ CJ"
+                  placeholder="e.g. SHAHMI @ MLK"
                   value={replacement}
                   onChange={(e) => setReplacement(e.target.value)}
                   className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2 text-sm text-white placeholder-white/35 outline-none focus:border-[#FF5E00]"
