@@ -28,6 +28,7 @@ export interface ClockInRecord {
 }
 
 const NOC_LOCATIONS = ['Klang Valley', 'Malacca', 'Kuching', 'WFH / Remote'];
+const SHIFT_OPTIONS = ['Morning Shift', 'Afternoon Shift', 'Office Hours'];
 const CLOCK_STORAGE_KEY = 'tm_noc_schedule_clock_ins_v1';
 
 function resolveAccountDisplayName(userName?: string, userEmail?: string): string {
@@ -51,6 +52,17 @@ function toIsoDate(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+function getRecordIsoDate(rec: ClockInRecord): string {
+  if (rec.schedule_date && /^\d{4}-\d{2}-\d{2}$/.test(rec.schedule_date.trim())) {
+    return rec.schedule_date.trim();
+  }
+  const dt = new Date(rec.clock_in_at);
+  if (!Number.isNaN(dt.getTime())) {
+    return toIsoDate(dt);
+  }
+  return '';
+}
+
 export default function ClockInView({
   onBack,
   userName,
@@ -65,6 +77,12 @@ export default function ClockInView({
   const [shiftLabel, setShiftLabel] = useState<string>('Office Hours');
   const [isBusy, setIsBusy] = useState<boolean>(false);
   const [statusMsg, setStatusMsg] = useState<string>('');
+
+  // Search / Filter states
+  const [searchPerson, setSearchPerson] = useState<string>('');
+  const [searchDate, setSearchDate] = useState<string>('');
+  const [searchShift, setSearchShift] = useState<string>('ALL');
+  const [searchLocation, setSearchLocation] = useState<string>('ALL');
 
   const [clockRecords, setClockRecords] = useState<ClockInRecord[]>(() => {
     try {
@@ -128,6 +146,72 @@ export default function ClockInView({
       ) || null,
     [clockRecords, accountName]
   );
+
+  const shiftOptions = useMemo(() => {
+    const set = new Set<string>(SHIFT_OPTIONS);
+    for (const r of clockRecords) {
+      if (r.shift_label?.trim()) set.add(r.shift_label.trim());
+    }
+    return Array.from(set);
+  }, [clockRecords]);
+
+  const locationOptions = useMemo(() => {
+    const set = new Set<string>(NOC_LOCATIONS);
+    for (const r of clockRecords) {
+      if (r.work_location_mode?.trim()) set.add(r.work_location_mode.trim());
+    }
+    return Array.from(set);
+  }, [clockRecords]);
+
+  const filteredRecords = useMemo(() => {
+    const personQ = searchPerson.trim().toLowerCase();
+    const dateQ = searchDate.trim();
+    const shiftQ = searchShift.trim().toLowerCase();
+    const locQ = searchLocation.trim().toLowerCase();
+
+    return clockRecords.filter((rec) => {
+      if (personQ) {
+        const nameMatch = (rec.member_name || '').toLowerCase().includes(personQ);
+        const placeMatch = (rec.location_label || '').toLowerCase().includes(personQ);
+        if (!nameMatch && !placeMatch) return false;
+      }
+
+      if (dateQ) {
+        const recDate = getRecordIsoDate(rec);
+        const formattedDate = formatClockDateTime(rec.clock_in_at).toLowerCase();
+        if (recDate !== dateQ && !formattedDate.includes(dateQ.toLowerCase())) {
+          return false;
+        }
+      }
+
+      if (shiftQ && shiftQ !== 'all') {
+        if ((rec.shift_label || '').trim().toLowerCase() !== shiftQ) {
+          return false;
+        }
+      }
+
+      if (locQ && locQ !== 'all') {
+        const modeMatch = (rec.work_location_mode || '').trim().toLowerCase() === locQ;
+        const labelMatch = (rec.location_label || '').toLowerCase().includes(locQ);
+        if (!modeMatch && !labelMatch) return false;
+      }
+
+      return true;
+    });
+  }, [clockRecords, searchPerson, searchDate, searchShift, searchLocation]);
+
+  const hasActiveFilters =
+    Boolean(searchPerson.trim()) ||
+    Boolean(searchDate.trim()) ||
+    searchShift !== 'ALL' ||
+    searchLocation !== 'ALL';
+
+  const clearFilters = () => {
+    setSearchPerson('');
+    setSearchDate('');
+    setSearchShift('ALL');
+    setSearchLocation('ALL');
+  };
 
   const handleClockIn = async () => {
     if (isBusy) return;
@@ -270,15 +354,11 @@ export default function ClockInView({
                 onChange={(e) => setShiftLabel(e.target.value)}
                 className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#00B2FF]"
               >
-                <option value="Morning Shift" className="bg-[#0e1015] text-white">
-                  Morning Shift
-                </option>
-                <option value="Afternoon Shift" className="bg-[#0e1015] text-white">
-                  Afternoon Shift
-                </option>
-                <option value="Office Hours" className="bg-[#0e1015] text-white">
-                  Office Hours
-                </option>
+                {SHIFT_OPTIONS.map((sh) => (
+                  <option key={sh} value={sh} className="bg-[#0e1015] text-white">
+                    {sh}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -312,7 +392,7 @@ export default function ClockInView({
           )}
         </div>
 
-        {/* Where Clocked In List */}
+        {/* Where Clocked In List + Search by Date, Shift, Location, Person */}
         <div
           className="rounded-xl p-5 sm:p-6 backdrop-blur-md"
           style={{
@@ -321,17 +401,103 @@ export default function ClockInView({
             boxShadow: '0 16px 40px rgba(0, 0, 0, 0.6)',
           }}
         >
-          <h2 className="font-display text-base sm:text-lg font-bold uppercase tracking-wider text-white m-0 mb-4">
-            Where Clocked In ({clockRecords.length})
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 className="font-display text-base sm:text-lg font-bold uppercase tracking-wider text-white m-0">
+              Where Clocked In (
+              {hasActiveFilters
+                ? `${filteredRecords.length} / ${clockRecords.length}`
+                : clockRecords.length}
+              )
+            </h2>
 
-          {clockRecords.length === 0 ? (
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="text-xs font-semibold px-3 py-1 rounded bg-white/10 hover:bg-white/15 text-white border border-white/15 cursor-pointer"
+              >
+                Reset Filters
+              </button>
+            )}
+          </div>
+
+          {/* Search Bar: Person, Date, Shift, Location */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/60 mb-1">
+                Person
+              </label>
+              <input
+                type="text"
+                value={searchPerson}
+                onChange={(e) => setSearchPerson(e.target.value)}
+                placeholder="Search person or place..."
+                className="w-full rounded-md border border-white/15 bg-black/55 px-3 py-2 text-xs sm:text-sm text-white placeholder-white/35 outline-none focus:border-[#00B2FF]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/60 mb-1">
+                Date
+              </label>
+              <input
+                type="date"
+                value={searchDate}
+                onChange={(e) => setSearchDate(e.target.value)}
+                className="w-full rounded-md border border-white/15 bg-black/55 px-3 py-2 text-xs sm:text-sm text-white outline-none focus:border-[#00B2FF]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/60 mb-1">
+                Shift
+              </label>
+              <select
+                value={searchShift}
+                onChange={(e) => setSearchShift(e.target.value)}
+                className="w-full rounded-md border border-white/15 bg-black/55 px-3 py-2 text-xs sm:text-sm text-white outline-none focus:border-[#00B2FF]"
+              >
+                <option value="ALL" className="bg-[#0e1015] text-white">
+                  All Shifts
+                </option>
+                {shiftOptions.map((sh) => (
+                  <option key={sh} value={sh} className="bg-[#0e1015] text-white">
+                    {sh}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/60 mb-1">
+                Location
+              </label>
+              <select
+                value={searchLocation}
+                onChange={(e) => setSearchLocation(e.target.value)}
+                className="w-full rounded-md border border-white/15 bg-black/55 px-3 py-2 text-xs sm:text-sm text-white outline-none focus:border-[#00B2FF]"
+              >
+                <option value="ALL" className="bg-[#0e1015] text-white">
+                  All Locations
+                </option>
+                {locationOptions.map((loc) => (
+                  <option key={loc} value={loc} className="bg-[#0e1015] text-white">
+                    {loc}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {filteredRecords.length === 0 ? (
             <p className="text-sm text-white/60 py-6 text-center m-0">
-              No clock-in records yet. Click <strong>Clock In</strong> above to log your location.
+              {clockRecords.length === 0
+                ? 'No clock-in records yet. Click Clock In above to log your location.'
+                : 'No clock-in records match your search filters.'}
             </p>
           ) : (
             <div className="flex flex-col gap-3">
-              {clockRecords.map((rec) => {
+              {filteredRecords.map((rec) => {
                 const hasCoords =
                   typeof rec.latitude === 'number' && typeof rec.longitude === 'number';
 
