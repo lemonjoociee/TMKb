@@ -76,7 +76,6 @@ export default function App() {
   const [isFadingOut, setIsFadingOut] = useState(false);
   const [activeTab, setActiveTab] = useState('home');
 
-  // Load cached incidents from localStorage or default list
   const [incidents, setIncidents] = useState<any[]>(() => {
     try {
       const saved = localStorage.getItem('nocvault_incidents');
@@ -86,7 +85,6 @@ export default function App() {
     }
   });
 
-  // Sync incidents with Supabase cleanly without console warnings
   useEffect(() => {
     async function syncIncidents() {
       try {
@@ -96,18 +94,16 @@ export default function App() {
             setIncidents(data);
             localStorage.setItem('nocvault_incidents', JSON.stringify(data));
           } else {
-            // Seed initial incident into Supabase if table is currently empty
             await supabase.from('incidents').insert(DEFAULT_INCIDENTS);
           }
         }
       } catch {
-        // Silent fallback to local storage when running in restricted preview iframe
+        // Silent fallback to local storage
       }
     }
     syncIncidents();
   }, []);
 
-  // Hydrate full name & avatar from Supabase members table whenever currentUser changes
   useEffect(() => {
     let active = true;
     const email = currentUser?.email?.trim();
@@ -198,7 +194,6 @@ export default function App() {
     }, 1700);
   };
 
-  // Format role for components expecting capitalized 'Admin' or 'NOC'
   const formattedRole = currentUser?.role?.toLowerCase() === 'admin' ? 'Admin' : 'NOC';
 
   return (
@@ -226,7 +221,6 @@ export default function App() {
             />
           )}
 
-          {/* Accessible by both Admin and NOC users */}
           {activeTab === 'documents' && (
             <DocumentsView
               customIncidents={incidents}
@@ -258,7 +252,8 @@ export default function App() {
 
           {activeTab === 'schedule' && (
             <TmScheduleView
-              currentUserName={currentUser?.name || 'Danial Fikri Shah'}
+              userName={currentUser?.name || ''}
+              userEmail={currentUser?.email || ''}
               onBack={() => setActiveTab('home')}
             />
           )}
@@ -288,7 +283,6 @@ export default function App() {
             />
           )}
 
-          {/* Accessible by both Admin and NOC users */}
           {activeTab === 'addcase' && (
             <AddCaseView
               onBack={() => setActiveTab('home')}
@@ -325,7 +319,6 @@ export default function App() {
         </PageLayout>
       )}
 
-      {/* Global Loading Overlay — Electric Hexagon Pulse */}
       {isLoading && (
         <div
           style={{
