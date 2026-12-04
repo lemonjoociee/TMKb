@@ -63,6 +63,22 @@ function getRecordIsoDate(rec: ClockInRecord): string {
   return '';
 }
 
+function formatCompactPlace(rec: ClockInRecord): string {
+  const raw = (rec.location_label || rec.work_location_mode || '').trim();
+  if (!raw) return '—';
+  if (raw.toLowerCase().includes('location permission denied')) {
+    return `${rec.work_location_mode} (No GPS)`;
+  }
+  // Keep primary place + coordinates compact
+  const coordMatch = raw.match(/\((-?\d+\.\d+,\s*-?\d+\.\d+)\)/);
+  const parts = raw.split(',').map((p) => p.trim()).filter(Boolean);
+  if (parts.length > 2) {
+    const shortPlace = `${parts[0]}, ${parts[1]}`;
+    return coordMatch ? `${shortPlace} (${coordMatch[1]})` : shortPlace;
+  }
+  return raw;
+}
+
 export default function ClockInView({
   onBack,
   userName,
@@ -273,15 +289,15 @@ export default function ClockInView({
   };
 
   return (
-    <div className="w-full min-h-screen px-4 sm:px-8 py-8 text-white relative z-10">
+    <div className="w-full min-h-screen px-4 sm:px-8 py-6 sm:py-8 text-white relative z-10">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
           <div>
             <h1 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-[0.06em] m-0">
               <span className="text-[#00B2FF]">NOC</span> Clock In
             </h1>
-            <p className="text-sm text-white/70 mt-1 mb-0">
+            <p className="text-xs sm:text-sm text-white/65 mt-1 mb-0">
               Clock in for your account and view where engineers clocked in.
             </p>
           </div>
@@ -289,7 +305,7 @@ export default function ClockInView({
           <button
             type="button"
             onClick={onBack}
-            className="text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-md text-white cursor-pointer backdrop-blur-md"
+            className="text-xs sm:text-sm font-semibold px-4 py-2 rounded-md text-white cursor-pointer backdrop-blur-md"
             style={{
               background: 'rgba(12, 14, 18, 0.78)',
               border: '1px solid rgba(255, 94, 0, 0.35)',
@@ -301,19 +317,19 @@ export default function ClockInView({
 
         {/* User Clock-In Card */}
         <div
-          className="rounded-xl p-5 sm:p-6 mb-6 backdrop-blur-md"
+          className="rounded-xl p-4 sm:p-5 mb-5 backdrop-blur-md"
           style={{
             background: 'rgba(12, 14, 18, 0.78)',
             border: '1px solid rgba(0, 178, 255, 0.3)',
-            boxShadow: '0 16px 40px rgba(0, 0, 0, 0.6)',
+            boxShadow: '0 14px 36px rgba(0, 0, 0, 0.55)',
           }}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-white/10">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3.5 border-b border-white/10">
             <div>
-              <div className="text-xs uppercase tracking-wider text-white/50">
+              <div className="text-[11px] uppercase tracking-wider text-white/50">
                 Logged-In Account
               </div>
-              <div className="text-lg font-bold text-white mt-0.5">{accountName}</div>
+              <div className="text-base sm:text-lg font-bold text-white">{accountName}</div>
             </div>
 
             {activeRecord ? (
@@ -327,15 +343,15 @@ export default function ClockInView({
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#00B2FF] mb-1.5">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#00B2FF] mb-1">
                 NOC Location
               </label>
               <select
                 value={nocSite}
                 onChange={(e) => setNocSite(e.target.value)}
-                className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#00B2FF]"
+                className="w-full rounded-md border border-white/15 bg-black/55 px-3 py-2 text-xs sm:text-sm text-white outline-none focus:border-[#00B2FF]"
               >
                 {NOC_LOCATIONS.map((site) => (
                   <option key={site} value={site} className="bg-[#0e1015] text-white">
@@ -346,13 +362,13 @@ export default function ClockInView({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#00B2FF] mb-1.5">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#00B2FF] mb-1">
                 Shift
               </label>
               <select
                 value={shiftLabel}
                 onChange={(e) => setShiftLabel(e.target.value)}
-                className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#00B2FF]"
+                className="w-full rounded-md border border-white/15 bg-black/55 px-3 py-2 text-xs sm:text-sm text-white outline-none focus:border-[#00B2FF]"
               >
                 {SHIFT_OPTIONS.map((sh) => (
                   <option key={sh} value={sh} className="bg-[#0e1015] text-white">
@@ -368,7 +384,7 @@ export default function ClockInView({
                   type="button"
                   disabled={isBusy}
                   onClick={handleClockIn}
-                  className="w-full font-display text-xs sm:text-sm font-bold uppercase tracking-wider py-2.5 px-5 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white border-none cursor-pointer transition"
+                  className="w-full font-display text-xs font-bold uppercase tracking-wider py-2.5 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white border-none cursor-pointer transition"
                 >
                   {isBusy ? 'Detecting Place...' : 'Clock In'}
                 </button>
@@ -377,7 +393,7 @@ export default function ClockInView({
                   type="button"
                   disabled={isBusy}
                   onClick={handleClockOut}
-                  className="w-full font-display text-xs sm:text-sm font-bold uppercase tracking-wider py-2.5 px-5 rounded-md bg-amber-600 hover:bg-amber-500 disabled:opacity-60 text-white border-none cursor-pointer transition"
+                  className="w-full font-display text-xs font-bold uppercase tracking-wider py-2.5 px-4 rounded-md bg-amber-600 hover:bg-amber-500 disabled:opacity-60 text-white border-none cursor-pointer transition"
                 >
                   {isBusy ? 'Updating...' : 'Clock Out'}
                 </button>
@@ -386,26 +402,26 @@ export default function ClockInView({
           </div>
 
           {statusMsg && (
-            <div className="mt-4 px-4 py-2.5 rounded-md bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-xs font-medium">
+            <div className="mt-3 px-3.5 py-2 rounded-md bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-xs font-medium">
               ✓ {statusMsg}
             </div>
           )}
         </div>
 
-        {/* Where Clocked In List + Search by Date, Shift, Location, Person */}
+        {/* Compact Where Clocked In Section */}
         <div
-          className="rounded-xl p-5 sm:p-6 backdrop-blur-md"
+          className="rounded-xl p-4 sm:p-5 backdrop-blur-md"
           style={{
             background: 'rgba(12, 14, 18, 0.78)',
             border: '1px solid rgba(255, 94, 0, 0.25)',
-            boxShadow: '0 16px 40px rgba(0, 0, 0, 0.6)',
+            boxShadow: '0 14px 36px rgba(0, 0, 0, 0.55)',
           }}
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <h2 className="font-display text-base sm:text-lg font-bold uppercase tracking-wider text-white m-0">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <h2 className="font-display text-sm sm:text-base font-bold uppercase tracking-wider text-white m-0">
               Where Clocked In (
               {hasActiveFilters
-                ? `${filteredRecords.length} / ${clockRecords.length}`
+                ? `${filteredRecords.length}/${clockRecords.length}`
                 : clockRecords.length}
               )
             </h2>
@@ -414,48 +430,48 @@ export default function ClockInView({
               <button
                 type="button"
                 onClick={clearFilters}
-                className="text-xs font-semibold px-3 py-1 rounded bg-white/10 hover:bg-white/15 text-white border border-white/15 cursor-pointer"
+                className="text-[11px] font-semibold px-2.5 py-1 rounded bg-white/10 hover:bg-white/15 text-white/85 border border-white/15 cursor-pointer"
               >
-                Reset Filters
+                Reset
               </button>
             )}
           </div>
 
-          {/* Search Bar: Person, Date, Shift, Location */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+          {/* Compact Search Row: Person, Date, Shift, Location */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3.5">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/60 mb-1">
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-white/55 mb-1">
                 Person
               </label>
               <input
                 type="text"
                 value={searchPerson}
                 onChange={(e) => setSearchPerson(e.target.value)}
-                placeholder="Search person or place..."
-                className="w-full rounded-md border border-white/15 bg-black/55 px-3 py-2 text-xs sm:text-sm text-white placeholder-white/35 outline-none focus:border-[#00B2FF]"
+                placeholder="Name or place..."
+                className="w-full rounded-md border border-white/15 bg-black/55 px-2.5 py-1.5 text-xs text-white placeholder-white/35 outline-none focus:border-[#00B2FF]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/60 mb-1">
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-white/55 mb-1">
                 Date
               </label>
               <input
                 type="date"
                 value={searchDate}
                 onChange={(e) => setSearchDate(e.target.value)}
-                className="w-full rounded-md border border-white/15 bg-black/55 px-3 py-2 text-xs sm:text-sm text-white outline-none focus:border-[#00B2FF]"
+                className="w-full rounded-md border border-white/15 bg-black/55 px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#00B2FF]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/60 mb-1">
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-white/55 mb-1">
                 Shift
               </label>
               <select
                 value={searchShift}
                 onChange={(e) => setSearchShift(e.target.value)}
-                className="w-full rounded-md border border-white/15 bg-black/55 px-3 py-2 text-xs sm:text-sm text-white outline-none focus:border-[#00B2FF]"
+                className="w-full rounded-md border border-white/15 bg-black/55 px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#00B2FF]"
               >
                 <option value="ALL" className="bg-[#0e1015] text-white">
                   All Shifts
@@ -469,13 +485,13 @@ export default function ClockInView({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/60 mb-1">
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-white/55 mb-1">
                 Location
               </label>
               <select
                 value={searchLocation}
                 onChange={(e) => setSearchLocation(e.target.value)}
-                className="w-full rounded-md border border-white/15 bg-black/55 px-3 py-2 text-xs sm:text-sm text-white outline-none focus:border-[#00B2FF]"
+                className="w-full rounded-md border border-white/15 bg-black/55 px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#00B2FF]"
               >
                 <option value="ALL" className="bg-[#0e1015] text-white">
                   All Locations
@@ -490,40 +506,48 @@ export default function ClockInView({
           </div>
 
           {filteredRecords.length === 0 ? (
-            <p className="text-sm text-white/60 py-6 text-center m-0">
+            <p className="text-xs text-white/60 py-5 text-center m-0">
               {clockRecords.length === 0
-                ? 'No clock-in records yet. Click Clock In above to log your location.'
-                : 'No clock-in records match your search filters.'}
+                ? 'No clock-in records yet.'
+                : 'No matching clock-in records.'}
             </p>
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1.5 max-h-[460px] overflow-y-auto pr-1">
               {filteredRecords.map((rec) => {
                 const hasCoords =
                   typeof rec.latitude === 'number' && typeof rec.longitude === 'number';
+                const compactPlace = formatCompactPlace(rec);
 
                 return (
                   <div
                     key={rec.id}
-                    className="rounded-lg bg-white/[0.04] border border-white/10 p-4 flex flex-wrap items-start justify-between gap-3 text-xs sm:text-sm"
+                    className="rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs transition"
                   >
-                    <div className="space-y-1">
+                    <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-white">{rec.member_name}</span>
-                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded bg-sky-500/20 text-sky-300">
+                        <span className="font-bold text-white text-xs sm:text-sm truncate">
+                          {rec.member_name}
+                        </span>
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 shrink-0">
                           {rec.work_location_mode}
                         </span>
-                        <span className="text-xs text-white/55">{rec.shift_label}</span>
+                        <span className="text-[11px] text-white/55 shrink-0">
+                          {rec.shift_label}
+                        </span>
                       </div>
 
-                      <div className="text-white/85 text-xs sm:text-sm">
-                        <strong>Place:</strong> {rec.location_label || rec.work_location_mode}
+                      <div
+                        className="text-[11px] text-white/75 truncate"
+                        title={rec.location_label || rec.work_location_mode}
+                      >
+                        <span className="text-white/50">Place:</span> {compactPlace}
                       </div>
 
-                      <div className="text-white/65 text-xs">
-                        <strong>In:</strong> {formatClockDateTime(rec.clock_in_at)}
+                      <div className="text-[11px] text-white/55">
+                        <span>In: {formatClockDateTime(rec.clock_in_at)}</span>
                         {rec.clock_out_at && (
-                          <span className="ml-3">
-                            <strong>Out:</strong> {formatClockTime(rec.clock_out_at)}
+                          <span className="ml-2.5">
+                            Out: {formatClockTime(rec.clock_out_at)}
                           </span>
                         )}
                       </div>
@@ -534,9 +558,9 @@ export default function ClockInView({
                         href={`https://www.google.com/maps?q=${rec.latitude},${rec.longitude}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-xs font-semibold px-3.5 py-1.5 rounded bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 no-underline hover:bg-emerald-500/25 shrink-0"
+                        className="text-[11px] font-semibold px-2.5 py-1 rounded bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 no-underline hover:bg-emerald-500/25 shrink-0"
                       >
-                        View Map ↗
+                        Map ↗
                       </a>
                     )}
                   </div>
