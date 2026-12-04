@@ -5,7 +5,8 @@ import AdminMemberManager from './components/AdminMemberManager';
 import DocumentsView from './components/DocumentsView';
 import ProfileView from './components/ProfileView';
 import AddCaseView from './components/AddCaseView';
-import TmScheduleView from './components/TmScheduleView';
+import ScheduleView from './components/ScheduleView';
+import ClockInView from './components/ClockInView';
 import LoginView from './components/LoginView';
 import PageLayout from './components/PageLayout';
 import { ThemeProvider } from './context/ThemeContext';
@@ -251,7 +252,14 @@ export default function App() {
           )}
 
           {activeTab === 'schedule' && (
-            <TmScheduleView
+            <ScheduleView
+              userRole={formattedRole}
+              onBack={() => setActiveTab('home')}
+            />
+          )}
+
+          {activeTab === 'clockin' && (
+            <ClockInView
               userName={currentUser?.name || ''}
               userEmail={currentUser?.email || ''}
               onBack={() => setActiveTab('home')}

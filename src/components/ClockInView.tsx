@@ -1,0 +1,385 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { supabase } from './supabaseClient';
+import {
+  captureCurrentLocation,
+  formatClockTime,
+  formatClockDateTime,
+} from '../utils/clockInLocation';
+
+interface ClockInViewProps {
+  onBack: () => void;
+  userName?: string;
+  userEmail?: string;
+}
+
+export interface ClockInRecord {
+  id: string;
+  member_name: string;
+  schedule_date: string;
+  shift_label: string;
+  work_location_mode: string;
+  location_label: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  accuracy_meters: number | null;
+  clock_in_at: string;
+  clock_out_at: string | null;
+  notes: string | null;
+}
+
+const NOC_LOCATIONS = ['Klang Valley', 'Malacca', 'Kuching', 'WFH / Remote'];
+const CLOCK_STORAGE_KEY = 'tm_noc_schedule_clock_ins_v1';
+
+function resolveAccountDisplayName(userName?: string, userEmail?: string): string {
+  const cleanedName = userName?.trim();
+  if (cleanedName && !cleanedName.includes('@')) return cleanedName;
+
+  if (userEmail?.trim()) {
+    const localPart = userEmail.split('@')[0] || 'NOC Engineer';
+    return localPart
+      .replace(/[._-]+/g, ' ')
+      .replace(/\b\w/g, (ch) => ch.toUpperCase());
+  }
+
+  return 'NOC Engineer';
+}
+
+function toIsoDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export default function ClockInView({
+  onBack,
+  userName,
+  userEmail,
+}: ClockInViewProps) {
+  const accountName = useMemo(
+    () => resolveAccountDisplayName(userName, userEmail),
+    [userName, userEmail]
+  );
+
+  const [nocSite, setNocSite] = useState<string>('Klang Valley');
+  const [shiftLabel, setShiftLabel] = useState<string>('Office Hours');
+  const [isBusy, setIsBusy] = useState<boolean>(false);
+  const [statusMsg, setStatusMsg] = useState<string>('');
+
+  const [clockRecords, setClockRecords] = useState<ClockInRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem(CLOCK_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore storage error
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CLOCK_STORAGE_KEY, JSON.stringify(clockRecords));
+    } catch {
+      // ignore storage error
+    }
+  }, [clockRecords]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      if (!supabase) return;
+      const { data, error } = await supabase
+        .from('schedule_clock_ins')
+        .select('*')
+        .order('clock_in_at', { ascending: false })
+        .limit(200);
+
+      if (!active || error || !Array.isArray(data)) return;
+      setClockRecords((prev) => {
+        const map = new Map<string, ClockInRecord>();
+        for (const item of data) map.set(item.id, item);
+        for (const localItem of prev) {
+          if (!map.has(localItem.id)) map.set(localItem.id, localItem);
+        }
+        return Array.from(map.values()).sort(
+          (a, b) => new Date(b.clock_in_at).getTime() - new Date(a.clock_in_at).getTime()
+        );
+      });
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const flash = (msg: string) => {
+    setStatusMsg(msg);
+    setTimeout(() => setStatusMsg(''), 3500);
+  };
+
+  const activeRecord = useMemo(
+    () =>
+      clockRecords.find(
+        (r) =>
+          r.member_name.toLowerCase() === accountName.toLowerCase() && !r.clock_out_at
+      ) || null,
+    [clockRecords, accountName]
+  );
+
+  const handleClockIn = async () => {
+    if (isBusy) return;
+    setIsBusy(true);
+
+    try {
+      const loc = await captureCurrentLocation(nocSite);
+      const record: ClockInRecord = {
+        id:
+          typeof crypto !== 'undefined' && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `clk-${Date.now()}`,
+        member_name: accountName,
+        schedule_date: toIsoDate(new Date()),
+        shift_label: shiftLabel,
+        work_location_mode: nocSite,
+        location_label: loc.locationLabel,
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        accuracy_meters: loc.accuracyMeters,
+        clock_in_at: new Date().toISOString(),
+        clock_out_at: null,
+        notes: null,
+      };
+
+      setClockRecords((prev) => [record, ...prev]);
+
+      if (supabase) {
+        await supabase.from('schedule_clock_ins').insert([record]);
+      }
+
+      flash(`Clocked in ${accountName} (${nocSite})`);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleClockOut = async () => {
+    if (!activeRecord || isBusy) return;
+    setIsBusy(true);
+
+    try {
+      const outIso = new Date().toISOString();
+      setClockRecords((prev) =>
+        prev.map((r) => (r.id === activeRecord.id ? { ...r, clock_out_at: outIso } : r))
+      );
+
+      if (supabase) {
+        await supabase
+          .from('schedule_clock_ins')
+          .update({ clock_out_at: outIso })
+          .eq('id', activeRecord.id);
+      }
+
+      flash(`Clocked out ${accountName}`);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  return (
+    <div className="w-full min-h-screen px-4 sm:px-8 py-8 text-white relative z-10">
+      <div className="max-w-4xl mx-auto">
+        {/* Header */}
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <div>
+            <h1 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-[0.06em] m-0">
+              <span className="text-[#00B2FF]">NOC</span> Clock In
+            </h1>
+            <p className="text-sm text-white/70 mt-1 mb-0">
+              Clock in for your account and view where engineers clocked in.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onBack}
+            className="text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-md text-white cursor-pointer backdrop-blur-md"
+            style={{
+              background: 'rgba(12, 14, 18, 0.78)',
+              border: '1px solid rgba(255, 94, 0, 0.35)',
+            }}
+          >
+            ← Back to Portal
+          </button>
+        </div>
+
+        {/* User Clock-In Card */}
+        <div
+          className="rounded-xl p-5 sm:p-6 mb-6 backdrop-blur-md"
+          style={{
+            background: 'rgba(12, 14, 18, 0.78)',
+            border: '1px solid rgba(0, 178, 255, 0.3)',
+            boxShadow: '0 16px 40px rgba(0, 0, 0, 0.6)',
+          }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-white/10">
+            <div>
+              <div className="text-xs uppercase tracking-wider text-white/50">
+                Logged-In Account
+              </div>
+              <div className="text-lg font-bold text-white mt-0.5">{accountName}</div>
+            </div>
+
+            {activeRecord ? (
+              <span className="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300">
+                Clocked In • {formatClockTime(activeRecord.clock_in_at)} ({activeRecord.work_location_mode})
+              </span>
+            ) : (
+              <span className="text-xs font-medium px-3 py-1 rounded-full bg-white/5 border border-white/10 text-white/60">
+                Not Clocked In
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#00B2FF] mb-1.5">
+                NOC Location
+              </label>
+              <select
+                value={nocSite}
+                onChange={(e) => setNocSite(e.target.value)}
+                className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#00B2FF]"
+              >
+                {NOC_LOCATIONS.map((site) => (
+                  <option key={site} value={site} className="bg-[#0e1015] text-white">
+                    {site}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#00B2FF] mb-1.5">
+                Shift
+              </label>
+              <select
+                value={shiftLabel}
+                onChange={(e) => setShiftLabel(e.target.value)}
+                className="w-full rounded-md border border-white/15 bg-black/55 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#00B2FF]"
+              >
+                <option value="Morning Shift" className="bg-[#0e1015] text-white">
+                  Morning Shift
+                </option>
+                <option value="Afternoon Shift" className="bg-[#0e1015] text-white">
+                  Afternoon Shift
+                </option>
+                <option value="Office Hours" className="bg-[#0e1015] text-white">
+                  Office Hours
+                </option>
+              </select>
+            </div>
+
+            <div>
+              {!activeRecord ? (
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={handleClockIn}
+                  className="w-full font-display text-xs sm:text-sm font-bold uppercase tracking-wider py-2.5 px-5 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white border-none cursor-pointer transition"
+                >
+                  {isBusy ? 'Detecting Place...' : 'Clock In'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={handleClockOut}
+                  className="w-full font-display text-xs sm:text-sm font-bold uppercase tracking-wider py-2.5 px-5 rounded-md bg-amber-600 hover:bg-amber-500 disabled:opacity-60 text-white border-none cursor-pointer transition"
+                >
+                  {isBusy ? 'Updating...' : 'Clock Out'}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {statusMsg && (
+            <div className="mt-4 px-4 py-2.5 rounded-md bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-xs font-medium">
+              ✓ {statusMsg}
+            </div>
+          )}
+        </div>
+
+        {/* Where Clocked In List */}
+        <div
+          className="rounded-xl p-5 sm:p-6 backdrop-blur-md"
+          style={{
+            background: 'rgba(12, 14, 18, 0.78)',
+            border: '1px solid rgba(255, 94, 0, 0.25)',
+            boxShadow: '0 16px 40px rgba(0, 0, 0, 0.6)',
+          }}
+        >
+          <h2 className="font-display text-base sm:text-lg font-bold uppercase tracking-wider text-white m-0 mb-4">
+            Where Clocked In ({clockRecords.length})
+          </h2>
+
+          {clockRecords.length === 0 ? (
+            <p className="text-sm text-white/60 py-6 text-center m-0">
+              No clock-in records yet. Click <strong>Clock In</strong> above to log your location.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {clockRecords.map((rec) => {
+                const hasCoords =
+                  typeof rec.latitude === 'number' && typeof rec.longitude === 'number';
+
+                return (
+                  <div
+                    key={rec.id}
+                    className="rounded-lg bg-white/[0.04] border border-white/10 p-4 flex flex-wrap items-start justify-between gap-3 text-xs sm:text-sm"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-white">{rec.member_name}</span>
+                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded bg-sky-500/20 text-sky-300">
+                          {rec.work_location_mode}
+                        </span>
+                        <span className="text-xs text-white/55">{rec.shift_label}</span>
+                      </div>
+
+                      <div className="text-white/85 text-xs sm:text-sm">
+                        <strong>Place:</strong> {rec.location_label || rec.work_location_mode}
+                      </div>
+
+                      <div className="text-white/65 text-xs">
+                        <strong>In:</strong> {formatClockDateTime(rec.clock_in_at)}
+                        {rec.clock_out_at && (
+                          <span className="ml-3">
+                            <strong>Out:</strong> {formatClockTime(rec.clock_out_at)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {hasCoords && (
+                      <a
+                        href={`https://www.google.com/maps?q=${rec.latitude},${rec.longitude}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-xs font-semibold px-3.5 py-1.5 rounded bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 no-underline hover:bg-emerald-500/25 shrink-0"
+                      >
+                        View Map ↗
+                      </a>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

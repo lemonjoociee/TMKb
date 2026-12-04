@@ -180,6 +180,23 @@ export default function KnowledgeBase({
       action: () => setActiveTab('schedule')
     },
     {
+      id: 'clockin',
+      label: 'Clock In',
+      icon: '🕒',
+      heading: 'NOC Attendance & Clock-In',
+      description:
+        'Clock in or out under your account and view where engineers clocked in across NOC sites.',
+      bullets: [
+        'Clock in directly for your logged-in account',
+        'Select Klang Valley, Malacca, Kuching, or WFH / Remote',
+        'Automatically capture location and clock-in timestamp',
+        'View clock-in places and map links in one list'
+      ],
+      tags: ['ATTENDANCE', 'LOCATION'],
+      btnText: 'Open Clock In',
+      action: () => setActiveTab('clockin')
+    },
+    {
       id: 'tasks',
       label: 'NOC Tasks',
       icon: '⚡',
