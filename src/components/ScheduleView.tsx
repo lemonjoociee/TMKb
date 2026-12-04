@@ -453,7 +453,7 @@ export default function ScheduleView({ userRole, onBack }: ScheduleViewProps) {
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div>
             <h1 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-[0.06em] m-0">
-              <span className="text-[#FF5E00]">ICTO Schedule</span> — {selectedMonth}
+              <span className="text-[#FF5E00]">NOC Schedule</span> — {selectedMonth}
             </h1>
             <p className="text-sm text-white/70 mt-1.5 mb-0">
               {isAdmin
