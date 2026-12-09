@@ -234,7 +234,7 @@ export default function AdminMemberManager({ onBack }: AdminMemberManagerProps) 
                 className="font-display text-[11px] uppercase tracking-[0.14em] text-[#00B2FF] border-b border-white/10"
                 style={{ background: 'rgba(255, 255, 255, 0.03)' }}
               >
-                <th className="py-3.5 px-5">Name & Email</th>
+                <th className="py-3.5 px-5">Name &amp; Email</th>
                 <th className="py-3.5 px-5">Role</th>
                 <th className="py-3.5 px-5">Status</th>
                 <th className="py-3.5 px-5 text-right">Actions</th>
@@ -367,6 +367,9 @@ export default function AdminMemberManager({ onBack }: AdminMemberManagerProps) 
                 </label>
                 <input
                   type="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   required
                   placeholder="john@scicom.com.my"
                   value={formEmail}
@@ -468,6 +471,9 @@ export default function AdminMemberManager({ onBack }: AdminMemberManagerProps) 
                 </label>
                 <input
                   type="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   required
                   value={formEmail}
                   onChange={(e) => setFormEmail(e.target.value)}

@@ -365,7 +365,7 @@ export default function KnowledgeBase({
             }}
           >
             {modules.map((item) => {
-              const isSelected = item.id === activeModule.id;
+              const isSelected = item.id === activeModule?.id;
               return (
                 <button
                   key={item.id}

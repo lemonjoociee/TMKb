@@ -10,7 +10,7 @@ interface ProfileViewProps {
   onProfileUpdated?: (updated: {
     fullName: string;
     email: string;
-    roleTitle: string;
+    roleTitle?: string;
     avatarUrl?: string;
   }) => void;
 }

@@ -52,6 +52,12 @@ function toIsoDate(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+function sortByNewestClockIn(records: ClockInRecord[]): ClockInRecord[] {
+  return [...records].sort(
+    (a, b) => new Date(b.clock_in_at).getTime() - new Date(a.clock_in_at).getTime()
+  );
+}
+
 function getRecordIsoDate(rec: ClockInRecord): string {
   if (rec.schedule_date && /^\d{4}-\d{2}-\d{2}$/.test(rec.schedule_date.trim())) {
     return rec.schedule_date.trim();
@@ -138,14 +144,55 @@ export default function ClockInView({
         for (const localItem of prev) {
           if (!map.has(localItem.id)) map.set(localItem.id, localItem);
         }
-        return Array.from(map.values()).sort(
-          (a, b) => new Date(b.clock_in_at).getTime() - new Date(a.clock_in_at).getTime()
-        );
+        return sortByNewestClockIn(Array.from(map.values()));
       });
     })();
 
     return () => {
       active = false;
+    };
+  }, []);
+
+  // Subscribe to live changes across web & mobile via Supabase Realtime
+  useEffect(() => {
+    if (!supabase) return;
+
+    const channel = supabase
+      .channel('realtime-schedule-clock-ins')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'schedule_clock_ins' },
+        (payload) => {
+          if (payload.eventType === 'INSERT') {
+            const newRec = payload.new as ClockInRecord;
+            if (!newRec?.id) return;
+            setClockRecords((prev) => {
+              if (prev.some((r) => r.id === newRec.id)) {
+                return sortByNewestClockIn(
+                  prev.map((r) => (r.id === newRec.id ? newRec : r))
+                );
+              }
+              return sortByNewestClockIn([newRec, ...prev]);
+            });
+          } else if (payload.eventType === 'UPDATE') {
+            const updated = payload.new as ClockInRecord;
+            if (!updated?.id) return;
+            setClockRecords((prev) =>
+              sortByNewestClockIn(
+                prev.map((r) => (r.id === updated.id ? updated : r))
+              )
+            );
+          } else if (payload.eventType === 'DELETE') {
+            const deletedId = payload.old?.id;
+            if (!deletedId) return;
+            setClockRecords((prev) => prev.filter((r) => r.id !== deletedId));
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
     };
   }, []);
 
@@ -253,7 +300,7 @@ export default function ClockInView({
         notes: null,
       };
 
-      setClockRecords((prev) => [record, ...prev]);
+      setClockRecords((prev) => sortByNewestClockIn([record, ...prev]));
 
       if (supabase) {
         await supabase.from('schedule_clock_ins').insert([record]);

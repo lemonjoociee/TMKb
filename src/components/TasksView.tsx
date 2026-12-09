@@ -305,6 +305,53 @@ export default function TasksView({
     syncTasksFromSupabase(false);
   }, [syncTasksFromSupabase, userRole]);
 
+  // Subscribe to live task changes across web & mobile via Supabase Realtime
+  useEffect(() => {
+    if (!supabase) return;
+
+    const channel = supabase
+      .channel('realtime-noc-tasks')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'noc_tasks' },
+        (payload) => {
+          if (payload.eventType === 'INSERT') {
+            const incoming = payload.new as NocTask;
+            if (!incoming?.id) return;
+            updateTasksState((prev) => {
+              const filtered = prev.filter(
+                (t) =>
+                  String(t.id) !== String(incoming.id) &&
+                  !(
+                    typeof t.id === 'string' &&
+                    t.id.startsWith('local_') &&
+                    t.title === incoming.title
+                  )
+              );
+              return [...filtered, incoming];
+            });
+          } else if (payload.eventType === 'UPDATE') {
+            const updated = payload.new as NocTask;
+            if (!updated?.id) return;
+            updateTasksState((prev) =>
+              prev.map((t) => (String(t.id) === String(updated.id) ? updated : t))
+            );
+          } else if (payload.eventType === 'DELETE') {
+            const deletedId = payload.old?.id;
+            if (deletedId === undefined) return;
+            updateTasksState((prev) =>
+              prev.filter((t) => String(t.id) !== String(deletedId))
+            );
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [updateTasksState]);
+
   const toggleGivenExpand = (id: number | string) => {
     const key = String(id);
     setExpandedGivenIds((prev) => ({ ...prev, [key]: !prev[key] }));

@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core';
+import { Geolocation } from '@capacitor/geolocation';
+
 export interface CapturedClockLocation {
   latitude: number | null;
   longitude: number | null;
@@ -48,11 +51,106 @@ export async function resolvePlaceName(
   return `${fallbackSite} (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
 }
 
-export function captureCurrentLocation(
+async function getNativeCapacitorCoords(): Promise<{
+  lat: number;
+  lng: number;
+  acc: number | null;
+} | null> {
+  try {
+    let perms = await Geolocation.checkPermissions();
+    if (
+      perms.location === 'prompt' ||
+      perms.location === 'prompt-with-rationale' ||
+      perms.coarseLocation === 'prompt'
+    ) {
+      perms = await Geolocation.requestPermissions({
+        permissions: ['location', 'coarseLocation'],
+      });
+    }
+
+    if (perms.location !== 'granted' && perms.coarseLocation !== 'granted') {
+      throw new Error('PERMISSION_DENIED');
+    }
+
+    const pos = await Geolocation.getCurrentPosition({
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 0,
+    });
+
+    return {
+      lat: pos.coords.latitude,
+      lng: pos.coords.longitude,
+      acc: Number.isFinite(pos.coords.accuracy)
+        ? Math.round(pos.coords.accuracy)
+        : null,
+    };
+  } catch (err: any) {
+    const msg = String(err?.message || err || '').toLowerCase();
+    if (msg.includes('denied') || msg.includes('permission')) {
+      const deniedError = new Error('PERMISSION_DENIED');
+      (deniedError as any).isDenied = true;
+      throw deniedError;
+    }
+    return null;
+  }
+}
+
+export async function captureCurrentLocation(
   fallbackSite: string
 ): Promise<CapturedClockLocation> {
+  if (typeof window === 'undefined') {
+    return {
+      latitude: null,
+      longitude: null,
+      accuracyMeters: null,
+      locationLabel: `${fallbackSite} (GPS unavailable)`,
+      permissionStatus: 'unavailable',
+    };
+  }
+
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const nativeCoords = await getNativeCapacitorCoords();
+      if (!nativeCoords) {
+        return {
+          latitude: null,
+          longitude: null,
+          accuracyMeters: null,
+          locationLabel: `${fallbackSite} (Location signal unavailable)`,
+          permissionStatus: 'unavailable',
+        };
+      }
+
+      const placeLabel = await resolvePlaceName(
+        nativeCoords.lat,
+        nativeCoords.lng,
+        fallbackSite
+      );
+
+      return {
+        latitude: nativeCoords.lat,
+        longitude: nativeCoords.lng,
+        accuracyMeters: nativeCoords.acc,
+        locationLabel: placeLabel,
+        permissionStatus: 'granted',
+      };
+    } catch (err: any) {
+      const denied = Boolean(err?.isDenied);
+      return {
+        latitude: null,
+        longitude: null,
+        accuracyMeters: null,
+        locationLabel: denied
+          ? `${fallbackSite} (Location permission denied)`
+          : `${fallbackSite} (Location signal unavailable)`,
+        permissionStatus: denied ? 'denied' : 'unavailable',
+      };
+    }
+  }
+
   return new Promise((resolve) => {
-    if (typeof window === 'undefined' || !navigator.geolocation) {
+    if (!navigator.geolocation) {
       resolve({
         latitude: null,
         longitude: null,

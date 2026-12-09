@@ -171,6 +171,9 @@ export default function EscalationMatrix({ onBack }: EscalationMatrixProps) {
           <div className="relative flex items-center">
             <input
               type="text"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               placeholder="Filter by issue, team, or keywords..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}

@@ -87,6 +87,14 @@ export default function App() {
   });
 
   useEffect(() => {
+    try {
+      localStorage.setItem('nocvault_incidents', JSON.stringify(incidents));
+    } catch {
+      // Ignore storage quota/sandbox issues
+    }
+  }, [incidents]);
+
+  useEffect(() => {
     async function syncIncidents() {
       try {
         const { data, error } = await supabase.from('incidents').select('*');
@@ -103,6 +111,44 @@ export default function App() {
       }
     }
     syncIncidents();
+  }, []);
+
+  // Subscribe to live incident updates across web & mobile via Supabase Realtime
+  useEffect(() => {
+    if (!supabase) return;
+
+    const channel = supabase
+      .channel('realtime-nocvault-incidents')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'incidents' },
+        (payload) => {
+          if (payload.eventType === 'INSERT') {
+            const incoming = payload.new as any;
+            if (!incoming?.id) return;
+            setIncidents((prev) =>
+              prev.some((item) => String(item.id) === String(incoming.id))
+                ? prev.map((item) => (String(item.id) === String(incoming.id) ? incoming : item))
+                : [incoming, ...prev]
+            );
+          } else if (payload.eventType === 'UPDATE') {
+            const updated = payload.new as any;
+            if (!updated?.id) return;
+            setIncidents((prev) =>
+              prev.map((item) => (String(item.id) === String(updated.id) ? updated : item))
+            );
+          } else if (payload.eventType === 'DELETE') {
+            const deletedId = payload.old?.id;
+            if (deletedId === undefined) return;
+            setIncidents((prev) => prev.filter((item) => String(item.id) !== String(deletedId)));
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   useEffect(() => {

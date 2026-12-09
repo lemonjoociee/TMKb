@@ -230,6 +230,9 @@ export default function LoginView({ onLogin }: LoginViewProps) {
                 <input
                   id="noc-login-email"
                   type="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   required
                   placeholder="username@scicom.com.my"
                   value={email}

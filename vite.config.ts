@@ -164,6 +164,7 @@ function emailInvitePlugin(): Plugin {
 
 export default defineConfig(() => {
   return {
+    base: './',
     plugins: [react(), tailwindcss(), emailInvitePlugin()],
     resolve: {
       alias: {
